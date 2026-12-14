@@ -35,6 +35,11 @@ export function ActionPasskeyCard({ data, id }: { data: InterruptData; id: strin
         <span>Approval required</span>
       </div>
       {(data.message || data.reason) && <p>{data.message ?? data.reason}</p>}
+      {data.changes?.length ? (
+        <ul className="intr-changes" aria-label="What will change">
+          {data.changes.map((c, i) => <li key={i} data-bad={c.destructive || undefined}>{c.summary}</li>)}
+        </ul>
+      ) : null}
       {data.sql && <SqlView sql={data.sql} />}
       <div className="enterprise-approval-key">
         <Button type="button" variant="outline" size="sm" disabled={issue.isPending}

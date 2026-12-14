@@ -11,6 +11,7 @@ from app.agent.execution_nodes import answer, confirm_operation, execute_operati
 from app.agent.nodes.planning import clarify, route_intent
 from app.agent.operation_nodes import _explicit_sql, clean_question, prepare_operation
 from app.agent.operation_policy import visible_schema
+from app.agent.schema_reply import explain_schema
 from app.agent.state import AgentState
 
 
@@ -44,11 +45,13 @@ async def route(state: AgentState) -> AgentState:
 
 async def reply(state: AgentState) -> AgentState:
     if state["intent"] == "schema_question":
-        ctx = run_ctx()
-        tables = await asyncio.to_thread(visible_schema, ctx)
-        names = ", ".join(f"`{t.name}`" for t in tables[:20])
-        emit("tables", tables=[t.name for t in tables])
-        return {"direct": f"This workspace has **{len(tables)} accessible tables**. {names}."}
+        try:
+            return {"direct": await explain_schema(state["question"])}
+        except Exception:  # noqa: BLE001 - fall back to the plain table list
+            tables = await asyncio.to_thread(visible_schema, run_ctx())
+            emit("tables", tables=[t.name for t in tables])
+            names = ", ".join(f"`{t.name}`" for t in tables[:20])
+            return {"direct": f"This workspace has **{len(tables)} accessible tables**. {names}."}
     if state["intent"] == "smalltalk":
         return {"direct": "Tell me what to investigate in this workspace or pick a conversation starter."}
     return {"direct": "Tell me what to investigate or change in the active database workspace."}

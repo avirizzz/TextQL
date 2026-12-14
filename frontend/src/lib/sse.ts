@@ -4,7 +4,7 @@ import { ApiError, csrfHeaders, detailOf, handleUnauthorized, buildUrl } from '.
 import type { AgentEvent, EventType } from './types'
 
 const EVENT_TYPES = new Set<string>([
-  'run_started', 'node', 'plan', 'token', 'tables', 'sql', 'validation', 'result',
+  'run_started', 'node', 'plan', 'token', 'tables', 'schema', 'sql', 'validation', 'result',
   'chart', 'shell', 'interrupt', 'answer', 'usage', 'error', 'done',
 ])
 
