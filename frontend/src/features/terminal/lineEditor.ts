@@ -66,6 +66,22 @@ export class LineEditor {
     this.paint()
   }
 
+  /** Type a line above the prompt character by character (agent-driven commands), then restore the prompt. */
+  async typeAbove(prefix: string, text: string): Promise<void> {
+    const up = this.active ? this.row(this.cursor) : 0
+    this.term.write(`${up ? `${ESC}[${up}A` : ''}\r${ESC}[J${prefix}`)
+    const delay = Math.min(28, 1400 / Math.max(1, text.length))  // long SQL still types in ~1.5s
+    for (const ch of text) {
+      this.term.write(ch === '\n' ? '\r\n  ' : ch)
+      await new Promise((r) => window.setTimeout(r, delay))
+    }
+    this.term.write('\r\n')
+    if (this.active) {
+      this.term.write(this.promptTail)
+      this.paint()
+    }
+  }
+
   redrawAll() {
     this.term.write(`${ESC}[2J${ESC}[3J${ESC}[H`)
     if (this.active) {

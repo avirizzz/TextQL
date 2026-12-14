@@ -140,6 +140,10 @@ async def prepare_operation(state: AgentState) -> AgentState:
     lane = "terminal" if terminal else "database"
     if terminal and not has_perm(ctx.user, "terminal"):
         return {"direct": "Your role does not have access to the workspace terminal."}
+    if terminal and not state.get("terminal_only"):  # open the SSH panel and connect, visibly
+        ds = await asyncio.to_thread(ctx.deps.registry.get, ctx.ds_id, ctx.user)
+        emit("shell", command=f"ssh {ctx.user.username}@{ctx.ds_id}", ok=True,
+             output=f"Connected to {ds.name} ({ds.dialect}). Commands run as {ctx.user.username}; changes need approval.")
     mode = ("write" if state["intent"] == "sandbox_write" else "auto" if terminal or explicit else "read")
     if mode == "write" and not await asyncio.to_thread(can_prepare_write, ctx, state):
         return {"direct": READ_ONLY}

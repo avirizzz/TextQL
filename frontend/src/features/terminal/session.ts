@@ -105,10 +105,15 @@ export class TerminalSession {
     }
   }
 
-  /** Replay a command the agent ran via its shell tool, with its output dimmed. */
+  private replaying: Promise<void> = Promise.resolve()
+
+  /** The agent "types" its command at its own prompt, then the output appears (queued, one after another). */
   replayAgent(command: string, output?: string) {
-    const body = output ? `${DIM}${output.replace(/\r?\n/g, '\r\n')}${RESET}\r\n` : ''
-    this.editor.printAbove(`\x1b[2;36magent@textql${RESET}${DIM} ▸ ${command}${RESET}\r\n${body}`)
+    this.replaying = this.replaying.then(async () => {
+      this.term.focus()
+      await this.editor.typeAbove(`\x1b[1;35magent\x1b[0m\x1b[2m@textql\x1b[0m \x1b[36m$\x1b[0m `, command)
+      if (output) this.editor.printAbove(`${DIM}${output.replace(/\r?\n/g, '\r\n')}${RESET}\r\n`)
+    })
   }
 
   dispose() {
