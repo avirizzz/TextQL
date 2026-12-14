@@ -9,6 +9,9 @@ from app.core.types import Datasource, UserCtx
 from app.retrieval.docs import SchemaDocs
 from app.shell import commands as cmd
 from app.shell import sqlflow
+import re
+
+from app.agent.operation_nodes import looks_like_sql
 from app.shell.agent_bridge import ask
 from app.shell.ansi import CLEAR, Style, clean_input
 from app.shell.help import help_lines
@@ -17,6 +20,14 @@ from app.shell.ssh import handshake, motd
 
 MAX_LINE, MAX_QUERY_CHARS = 4000, 16_000
 AuditFn = Callable[[str, dict[str, Any]], None]
+
+_SQL_START = re.compile(r"^\s*(select|with|insert|update|delete|create|alter|drop|values|explain)\b", re.I)
+
+
+def _sqlish(line: str) -> bool:
+    """Real SQL (possibly the first line of a multi-line statement) vs. a plain-English request."""
+    return looks_like_sql(line) or bool(_SQL_START.match(line) and re.search(r"[,(*=;]", line))
+
 
 class ShellSession:
     def __init__(self, user: UserCtx, registry: Any, sandboxes: Any, agent: Any | None = None,
@@ -198,6 +209,10 @@ class ShellSession:
         elif head.startswith((".", "\\")):
             lines = [st.red(f"unknown command: {head[:40]}"), st.yellow("HINT:   type 'help'")]
         else:
+            if not self.buf and not _sqlish(line):  # plain English goes straight to the agent
+                async for out in ask(self, line):
+                    yield out
+                return
             if line.endswith(";"):
                 async for out in sqlflow.run_statement(self, line):
                     yield out

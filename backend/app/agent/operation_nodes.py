@@ -53,6 +53,11 @@ def _explicit_sql(question: str) -> tuple[str, str]:
     return (request if looks_sql else ""), lane
 
 
+def looks_like_sql(text: str) -> bool:
+    """True for real SQL; False for plain sentences (even ones starting with 'update' or 'create')."""
+    return bool(_SQL.match(text) and _SHAPE.search(text) and _parses(text))
+
+
 def _parses(text: str) -> bool:
     """Real SQL, not a sentence that happens to start with a keyword ("create the database", "update me")."""
     try:

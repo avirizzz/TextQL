@@ -184,3 +184,22 @@ async def test_ask_change_waits_for_yes(box):
     assert "manager" not in cols()
     await run(s, "yes")
     assert "manager" in cols()
+
+
+async def test_plain_english_goes_to_agent_without_ask(box):
+    from app.agent.events import ev
+
+    _, make, _ = box
+    asked = []
+
+    class Agent:
+        async def shell_ask(self, user, ds_id, question):
+            asked.append(question)
+            yield ev("answer", text="Done.")
+
+    s = make(ds_id="retail")
+    s.agent = Agent()
+    await run(s, "update the status of order 5 to shipped", "show me the top customers")
+    assert asked == ["update the status of order 5 to shipped", "show me the top customers"]
+    out = await run(s, "SELECT 1 AS one;")
+    assert "one" in out and len(asked) == 2  # real SQL still runs as SQL

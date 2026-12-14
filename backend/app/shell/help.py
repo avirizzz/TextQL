@@ -23,7 +23,7 @@ CONNECTED = [
     (".timer on|off", "show elapsed time"),
     (".explain <sql>", "show the query plan"),
     (".transpile <postgres|mysql> <sql>", "translate SQL to another dialect"),
-    ("ask <question>", "ask the agent (streams its trace)"),
+    ("<plain English>", "the agent does it: lookups run, changes wait for 'yes'"),
     ("snapshot [label] | restore <id>", "sandbox snapshots (restore needs 'yes')"),
     ("ls | \\l", "list datasources"),
     ("whoami | history | clear", "session info"),
