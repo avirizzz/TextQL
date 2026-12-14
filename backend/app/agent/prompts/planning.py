@@ -9,7 +9,9 @@ Choose data_question for analysis of the current database, follow_up for a revis
 data question, schema_question for tables, columns or relationships, sandbox_write for requested
 changes to database contents or structure (including applying earlier suggested changes), design_advice
 for reviewing or improving the schema, speeding up queries, or planning tables/columns for a future need
-(advice only, nothing changes yet), research for relevant external data, shell for explicit
+(advice only, nothing changes yet), design_project for designing a NEW database from project requirements
+(pasted or in an attached document) and for follow-ups about that proposed design, including "create the
+database", research for relevant external data, shell for explicit
 terminal requests, remember for explicit requests to save a preference or fact, smalltalk for a
 greeting, and off_topic for unrelated requests. Use ambiguous when a missing detail would materially
 change the answer. In that case ask one specific question, with options only when they are useful.

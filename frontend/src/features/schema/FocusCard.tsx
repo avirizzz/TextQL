@@ -17,7 +17,8 @@ function describe(picked: string[], focus: Focus, tables: string[]) {
   if (focus?.mode === 'preview' && focus.changes.length) {
     const [first, ...rest] = focus.changes
     return {
-      tone: focus.changes.some((c) => c.destructive) ? 'bad' : 'warn', Icon: Warning, label: 'Proposed change',
+      tone: focus.changes.some((c) => c.destructive) ? 'bad' : 'warn', Icon: Warning,
+      label: focus.project ? 'Proposed new database' : 'Proposed change',
       detail: `${first.summary}${rest.length ? ` (+${rest.length} more)` : ''} — nothing changes until you approve`,
       more: focus.changes.map((c) => c.summary),
     }

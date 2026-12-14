@@ -143,3 +143,32 @@ async def test_runs_are_recorded_for_the_studio(env):
     assert ("node_start", "langgraph") in kinds and ("llm_start", "llm") in kinds
     assert ("event", "guard") in kinds and ("event", "database") in kinds
     assert trace["status"] == "completed" and trace["question"] == "how many paid orders?"
+
+
+async def test_project_requirements_to_database(env):
+    c, user, ds = env
+    v1 = {"name": "Clinic", "summary": "Appointments for a small clinic.",
+          "tables": [{"name": "patients", "purpose": "people"}, {"name": "appointments", "purpose": "visits"}],
+          "ddl": "CREATE TABLE patients (id INTEGER PRIMARY KEY, name TEXT NOT NULL); "
+                 "CREATE TABLE appointments (id INTEGER PRIMARY KEY, patient_id INTEGER NOT NULL REFERENCES patients(id), "
+                 "starts_at TEXT NOT NULL)",
+          "seed_sql": "INSERT INTO patients VALUES (1, 'Ada'); INSERT INTO appointments VALUES (1, 1, '2026-01-05 09:00')"}
+    v2 = {**v1, "reply": "Added doctors.", "tables": v1["tables"] + [{"name": "doctors", "purpose": "staff"}],
+          "ddl": v1["ddl"] + "; CREATE TABLE doctors (id INTEGER PRIMARY KEY, name TEXT NOT NULL)"}
+    agent = service(c, {"intent": "design_project", "confidence": 0.95}, v1,
+                    {"intent": "design_project", "confidence": 0.95}, v2,
+                    {"intent": "design_project", "confidence": 0.95})
+    tid = thread(user, ds)
+    first = await run(agent, tid, user, ds, "Design a database for my clinic: patients book appointments.")
+    preview = by(first, "schema")[0]
+    assert preview["project"] and {ch["table"] for ch in preview["changes"]} == {"patients", "appointments"}
+    follow = await run(agent, tid, user, ds, "please also track which doctor sees each patient")
+    assert "doctors" in by(follow, "answer")[0]["text"]
+    ask = await run(agent, tid, user, ds, "create the database")
+    assert by(ask, "interrupt")[0]["kind"] == "approve_write"
+    done = await run(agent, tid, user, ds, resume={"approved": True})
+    new_id = by(done, "answer")[0]["open_datasource"]
+    created = c.sandboxes.get(new_id)
+    assert created.name == "Clinic" and created.tables == 3 and created.owner == "ana"
+    con = sqlite3.connect(c.sandboxes.db_path(new_id))
+    assert con.execute("SELECT name FROM patients").fetchall() == [("Ada",)]

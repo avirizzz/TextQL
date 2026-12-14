@@ -7,6 +7,7 @@ from langchain_core.messages import HumanMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.agent.advice import advise
+from app.agent.project import create_project, design_project
 from app.agent.deps import emit, run_ctx
 from app.agent.execution_nodes import answer, confirm_operation, execute_operation, prepare_approval
 from app.agent.nodes.planning import clarify, route_intent
@@ -16,6 +17,24 @@ from app.agent.schema_reply import explain_schema
 from app.agent.state import AgentState
 
 
+def _attachment_text(attachments: list[dict]) -> list[str]:
+    """Text of uploaded documents (requirements, specs) for this turn; images/tables are not read here."""
+    from app.multimodal.documents import extract_text
+    from app.multimodal.uploads import UploadError, resolve
+
+    ctx, out, budget = run_ctx(), [], 20_000
+    for item in attachments[:5]:
+        if item.get("kind") != "document" or budget <= 0:
+            continue
+        try:
+            text = extract_text(resolve(ctx.user.id, str(item.get("id", ""))))[:budget]
+        except (UploadError, OSError, ValueError):
+            continue
+        out.append(f"[{item.get('name', 'document')}]\n{text}")
+        budget -= len(text)
+    return out
+
+
 def ingest(state: AgentState) -> AgentState:
     try:
         question = clean_question(state["raw_question"])
@@ -23,6 +42,8 @@ def ingest(state: AgentState) -> AgentState:
         return {"direct": str(exc)}
     return {
         "question": question,
+        "attachment_notes": _attachment_text(state.get("attachments") or []),
+        "open_datasource": "",
         "messages": [HumanMessage(content=question)],
         "intent": "", "direct": "", "sql": "", "operation": "", "approval": {}, "plan": {},
         "route": {}, "validation": {}, "status": "", "clarified": False,
@@ -67,6 +88,8 @@ def routed(state: AgentState) -> str:
         return "prepare"
     if state.get("intent") == "design_advice":
         return "advise"
+    if state.get("intent") == "design_project":
+        return "design"
     return "reply"
 
 
@@ -84,12 +107,16 @@ def compile_operations(checkpointer):
         "ingest": ingest, "route": route, "clarify": clarify, "reply": reply,
         "prepare": prepare_operation, "approval": prepare_approval, "confirm": confirm_operation,
         "execute": execute_operation, "answer": answer, "advise": advise,
+        "design": design_project, "create_project": create_project,
     }
     for name, node in nodes.items():
         graph.add_node(name, node)
     graph.add_edge(START, "ingest")
     graph.add_conditional_edges("ingest", lambda s: "answer" if s.get("direct") else "route", ["answer", "route"])
-    graph.add_conditional_edges("route", routed, ["answer", "clarify", "prepare", "reply", "advise"])
+    graph.add_conditional_edges("route", routed, ["answer", "clarify", "prepare", "reply", "advise", "design"])
+    graph.add_conditional_edges("design", lambda s: "create_project" if s.get("project_create") else "answer",
+                                ["create_project", "answer"])
+    graph.add_edge("create_project", "answer")
     graph.add_edge("advise", "answer")
     graph.add_edge("clarify", "route")
     graph.add_edge("reply", "answer")

@@ -95,12 +95,18 @@ export function syncWorkspace(threadId: string, ev: AgentEvent) {
         ws.setSchemaFocus({ mode: 'focus', note: '', reasons: {}, changes: [] })
       }
       break
+    case 'answer':
+      if (ev.data.open_datasource) {
+        const id = ev.data.open_datasource
+        void ws.loadDatasources().then(() => useWorkspaceStore.getState().setActiveDatasource(id))
+      }
+      break
     case 'schema': {
       const applied = ev.data.mode === 'applied'
       ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
       ws.setSchemaFocus({
         mode: ev.data.mode, note: ev.data.note ?? '', reasons: ev.data.reasons ?? {},
-        changes: applied ? [] : ev.data.changes ?? [],
+        changes: applied ? [] : ev.data.changes ?? [], project: ev.data.project,
       })
       if (applied) void queryClient.invalidateQueries({ queryKey: ['schema', ws.activeDatasourceId] })
       ws.setWorkbenchTab('schema')

@@ -6,6 +6,7 @@ import json
 import re
 from collections.abc import Iterable
 
+import sqlglot
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.agent.deps import RunCtx, emit, run_ctx
@@ -26,6 +27,8 @@ from app.tools.sql_guard import validate_sql
 READ_ONLY = ("This database is read-only, so I can't change it. To try changes safely, open **Sandboxes**, "
              "clone this database (or start from a template), and ask me again there.")
 _APPLY = re.compile(r"\b(apply|go ahead|do it|make (these|those|the|that) changes?|implement)\b", re.I)
+_SHAPE = re.compile(r"\b(delete\s+from|update\s+\w+\s+set|insert\s+into|(create|alter|drop)\s+(table|index|view|unique)"
+                    r"|select\b.+\bfrom\b|with\s+\w+\s+as\s*\()|;\s*$|^select\s+[\d'(*]", re.I | re.S)
 _SQL = re.compile(r"^(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER)\b", re.IGNORECASE)
 _NATURAL_TERMINAL = re.compile(r"\b(ssh|terminal)\b", re.IGNORECASE)
 
@@ -45,7 +48,18 @@ def _explicit_sql(question: str) -> tuple[str, str]:
     lead, separator, rest = question.partition(":")
     request = rest.strip() if separator and lead.casefold() in {"sql", "terminal", "ssh"} else question
     lane = "terminal" if separator and lead.casefold() in {"terminal", "ssh"} else "database"
-    return (request if _SQL.match(request) else ""), lane
+    forced = separator and lead.casefold() in {"sql", "terminal", "ssh"}
+    looks_sql = _SQL.match(request) and (forced or _SHAPE.search(request)) and _parses(request)
+    return (request if looks_sql else ""), lane
+
+
+def _parses(text: str) -> bool:
+    """Real SQL, not a sentence that happens to start with a keyword ("create the database", "update me")."""
+    try:
+        stmts = [st for st in sqlglot.parse(text, read="sqlite") if st is not None]
+    except sqlglot.errors.SqlglotError:
+        return False
+    return bool(stmts) and not any(isinstance(st, sqlglot.exp.Command) for st in stmts)
 
 
 def _context_tables(ctx: RunCtx, question: str, schema: list[TableSchema]) -> list[TableSchema]:

@@ -17,7 +17,7 @@ CONTROL_TABLES = frozenset({"employee_agent_passkeys", "critical_action_approval
 class EnterpriseCatalog:
     def __init__(self, settings: Settings) -> None:
         self.sandboxes = SandboxManager(settings.var_dir / "enterprise_workspaces", settings.templates_dir,
-                                        max_per_user=len(PROFILES), max_mb=settings.max_sandbox_mb)
+                                        max_per_user=len(PROFILES) + 10, max_mb=settings.max_sandbox_mb)
         self._lock = RLock()
 
     def for_owner(self, owner: str, provision: bool = True,
@@ -31,4 +31,7 @@ class EnterpriseCatalog:
                         existing[profile] = info
                         if on_create:
                             on_create(info)
-            return [existing[key] for key in PROFILES if key in existing]
+            managed = [existing[key] for key in PROFILES if key in existing]
+            # databases the agent created from project requirements (after approval)
+            projects = [info for info in self.sandboxes.list(owner) if info.template not in PROFILES]
+            return managed + projects

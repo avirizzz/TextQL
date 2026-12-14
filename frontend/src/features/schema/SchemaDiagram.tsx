@@ -28,8 +28,12 @@ export function SchemaDiagram() {
   const view = useWorkspaceStore((s) => s.schemaView)
   const setView = useWorkspaceStore((s) => s.setSchemaView)
   const changes = useWorkspaceStore((s) => s.schemaFocus?.changes)
+  const project = useWorkspaceStore((s) => s.schemaFocus?.project)
   const ref = useRef<HTMLDivElement>(null)
-  const overlay = useMemo(() => (q.data ? applyChanges(q.data.tables, changes ?? []) : null), [q.data, changes])
+  // a proposed new database is drawn on its own, not on top of the current one
+  const overlay = useMemo(
+    () => (q.data ? applyChanges(project ? [] : q.data.tables, changes ?? []) : null), [q.data, changes, project],
+  )
   const all = overlay?.tables
 
   const tables = useMemo(() => {

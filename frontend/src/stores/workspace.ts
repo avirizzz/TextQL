@@ -18,6 +18,7 @@ export interface SchemaFocus {
   note: string
   reasons: Record<string, string>
   changes: SchemaChange[]
+  project?: boolean
 }
 /** table -> picked columns; an empty list means the whole table. */
 export type Selection = Record<string, string[]>

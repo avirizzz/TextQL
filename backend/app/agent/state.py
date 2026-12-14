@@ -51,6 +51,9 @@ class AgentState(TypedDict, total=False):
     plan: dict[str, Any]
     approval: dict[str, Any]
     proposal: str  # last suggested DDL from design advice, applied on request
+    project: dict[str, Any]  # draft database designed from project requirements
+    project_create: bool
+    open_datasource: str
 
 
 class SqlState(TypedDict, total=False):

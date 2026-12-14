@@ -28,6 +28,8 @@ export interface SchemaData {
   reasons?: Record<string, string>
   changes?: SchemaChange[]
   note?: string
+  /** A brand-new database designed from requirements: draw only the proposed tables. */
+  project?: boolean
 }
 
 export interface RunStartedData { run_id: string; thread_id?: string; datasource_id?: string }
@@ -81,6 +83,8 @@ export interface AnswerData {
   sources?: SourceRef[]
   sql?: string
   run_id?: string
+  /** A database the agent just created: switch the workspace to it. */
+  open_datasource?: string
 }
 export interface ModelCall { model: string; purpose: string; tokens_in: number; tokens_out: number; ms: number }
 export interface UsageData {

@@ -197,6 +197,8 @@ def answer(state: AgentState) -> AgentState:
         data["sql"] = state["sql"]
     if state.get("operation") == "proposal":
         data["proposal"] = True
+    if state.get("open_datasource"):
+        data["open_datasource"] = state["open_datasource"]
     if state.get("operation") == "write" and state.get("approval", {}).get("action_id"):
         data["sources"] = [{"kind": "table", "label": t}
                            for t in state.get("validation", {}).get("tables", [])]
