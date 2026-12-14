@@ -90,7 +90,7 @@ export function syncWorkspace(threadId: string, ev: AgentEvent) {
       ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
       break
     case 'shell':
-      if (ev.data.command) ws.enqueueTerminal(ev.data.command)
+      if (ev.data.command) ws.enqueueTerminal({ command: ev.data.command, output: ev.data.output })
       break
   }
 }

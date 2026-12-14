@@ -36,7 +36,7 @@ export function useTerminalSession(containerRef: RefObject<HTMLDivElement | null
 
   useEffect(() => {
     if (!queue.length) return
-    for (const cmd of useWorkspaceStore.getState().drainTerminal()) sessionRef.current?.replayAgent(cmd)
+    for (const it of useWorkspaceStore.getState().drainTerminal()) sessionRef.current?.replayAgent(it.command, it.output)
   }, [queue])
 
   const reconnect = useCallback(() => {

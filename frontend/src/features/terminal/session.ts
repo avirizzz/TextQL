@@ -102,9 +102,10 @@ export class TerminalSession {
     }
   }
 
-  /** Show a command the agent ran via its shell tool as a dimmed replay line. */
-  replayAgent(command: string) {
-    this.editor.printAbove(`\x1b[2;36magent@textql${RESET}${DIM} ▸ ${command}${RESET}\r\n`)
+  /** Replay a command the agent ran via its shell tool, with its output dimmed. */
+  replayAgent(command: string, output?: string) {
+    const body = output ? `${DIM}${output.replace(/\r?\n/g, '\r\n')}${RESET}\r\n` : ''
+    this.editor.printAbove(`\x1b[2;36magent@textql${RESET}${DIM} ▸ ${command}${RESET}\r\n${body}`)
   }
 
   dispose() {

@@ -5,6 +5,9 @@ import type {
   ChartSpec, Datasource, QueryResult, SchemaResponse, WriteResult,
 } from '@/lib/types'
 
+// A shell command the agent ran ("ssh"), replayed in the terminal
+export interface ShellReplay { command: string; output?: string }
+
 export type WorkbenchTab = 'sql' | 'results' | 'chart' | 'schema' | 'terminal' | 'trace'
 export interface Highlight {
   tables: string[]
@@ -47,7 +50,7 @@ interface WorkspaceState {
   highlight: Highlight
   workbenchTab: WorkbenchTab
   /** Commands the agent wants the terminal to run; TerminalPanel drains it. */
-  terminalQueue: string[]
+  terminalQueue: ShellReplay[]
 
   loadDatasources: () => Promise<void>
   setActiveDatasource: (id: string | null) => void
@@ -63,8 +66,8 @@ interface WorkspaceState {
   setHighlight: (h: Highlight) => void
   clearHighlight: () => void
   setWorkbenchTab: (t: WorkbenchTab) => void
-  enqueueTerminal: (cmd: string) => void
-  drainTerminal: () => string[]
+  enqueueTerminal: (item: ShellReplay) => void
+  drainTerminal: () => ShellReplay[]
   resetOutputs: () => void
 }
 
@@ -139,7 +142,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setHighlight: (highlight) => set({ highlight }),
   clearHighlight: () => set({ highlight: EMPTY_HIGHLIGHT }),
   setWorkbenchTab: (workbenchTab) => set({ workbenchTab }),
-  enqueueTerminal: (cmd) => set((s) => ({ terminalQueue: [...s.terminalQueue, cmd], workbenchTab: 'terminal' })),
+  enqueueTerminal: (item) => set((s) => ({ terminalQueue: [...s.terminalQueue, item], workbenchTab: 'terminal' })),
   drainTerminal() {
     const q = get().terminalQueue
     if (q.length) set({ terminalQueue: [] })
