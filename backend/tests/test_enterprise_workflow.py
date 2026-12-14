@@ -50,8 +50,20 @@ def test_enterprise_workspace_access_and_single_use_approval(tmp_path, monkeypat
                         found = True
                 assert found and frame["datasource"] == operations
                 ws.send_json({"type": "input", "data": "update work_orders set assigned_to=1 where id=1;"})
-                assert "one-time passkey" in ws.receive_json()["data"]
-                assert ws.receive_json()["type"] == "prompt"
+                def until_prompt():
+                    text = ""
+                    while (frame := ws.receive_json())["type"] != "prompt":
+                        text += frame["data"]
+                    return text
+                assert "Type 'yes' to apply" in until_prompt()  # the human confirms terminal changes
+                ws.send_json({"type": "input", "data": "no"})
+                assert "Nothing was changed" in until_prompt()
+                ws.send_json({"type": "input", "data": "update work_orders set assigned_to=1 where id=1;"})
+                until_prompt()
+                ws.send_json({"type": "input", "data": "yes"})
+                assert "1 row(s) affected" in until_prompt()
+                ws.send_json({"type": "input", "data": "delete from employee_agent_passkeys;"})
+                assert "security tables" in until_prompt()
             assert _post(client, "/api/sandboxes", {"template": "starter", "name": "Old"}).status_code == 409
             path = f"/api/workspaces/{workforce}"
             thread = _post(client, "/api/threads", {"datasource_id": workforce}).json()["id"]

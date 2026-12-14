@@ -88,7 +88,7 @@ def _profile_data(ctx: RunCtx) -> str:
 async def _model_sql(ctx: RunCtx, question: str, tables: list[TableSchema], mode: str,
                      prior_error: str, attempt: int) -> SqlDraft:
     if mode == "write":
-        instructions = prompts.WRITE_SANDBOX if write_tier(ctx, {}) == "personal" else prompts.WRITE
+        instructions = prompts.WRITE_SANDBOX
     else:
         instructions = prompts.TERMINAL if mode == "auto" else prompts.READ
     tables = await asyncio.to_thread(documented, ctx, tables)
@@ -147,7 +147,7 @@ async def prepare_operation(state: AgentState) -> AgentState:
                 return {"direct": READ_ONLY}
             tier = await asyncio.to_thread(write_tier, ctx, state) if kind == "write" else None
             # own sandbox: new tables may be created, so only the user's ACL limits names
-            allowed = ctx.acl if tier == "personal" else {t.name for t in schema}
+            allowed = ctx.acl if tier else {t.name for t in schema}
             check = validate_sql(sql, schema, ctx.dialect(), allowed, ctx.settings.sql_max_rows, mode=kind)
             shown_sql = check.normalized_sql or sql
             emit("sql", sql=shown_sql, attempt=attempt, dialect=ctx.dialect(), plan=draft.plan[:6])
@@ -161,6 +161,9 @@ async def prepare_operation(state: AgentState) -> AgentState:
                     raise ValueError("; ".join(wrong))
             if kind == "write":
                 validate_operation(shown_sql, check, schema, tier or "managed")
+                if state.get("terminal_only"):  # the terminal asks its own human to confirm and applies it
+                    return {"direct": "Proposed change. Confirm it in the terminal to apply.", "sql": shown_sql,
+                            "operation": "proposal", "lane": lane, "validation": check.model_dump()}
                 return {"sql": shown_sql, "operation": kind, "lane": lane, "validation": check.model_dump()}
             engine = await asyncio.to_thread(ctx.deps.registry.engine, ctx.ds_id, ctx.user)
             plan = await asyncio.to_thread(explain_sql, engine, shown_sql, ctx.settings.approval_row_threshold)

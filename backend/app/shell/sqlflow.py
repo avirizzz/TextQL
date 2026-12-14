@@ -10,6 +10,7 @@ from sqlglot import exp
 
 from app.db.introspect import apply_docs
 from app.security.pii import guess_pii_columns, mask_rows, redact_text
+from app.agent.operation_policy import PROTECTED_TABLES
 from app.security.rbac import allowed_tables
 from app.shell.render import render_result
 from app.tools.sql_exec import execute_write, run_sql
@@ -76,13 +77,23 @@ def _msg(exc: Exception) -> str:
     return text.splitlines()[0][:300] if text else "query failed"
 
 
+async def propose(s: ShellSession, sql: str) -> AsyncIterator[str]:
+    """An agent-drafted change: show it and wait for this terminal's human to type 'yes'."""
+    if s.ds is None:
+        return
+    schema, _ = await asyncio.to_thread(s.registry.schema, s.ds.id, s.user)
+    async for line in _write_gate(s, sql, schema, allowed_tables(s.user)):
+        yield line
+
+
 async def _write_gate(s: ShellSession, sql: str, schema: list, allowed: set[str] | None) -> AsyncIterator[str]:
     ds = s.ds
     assert ds is not None
-    if ds.workspace_profile:
-        yield s.st.yellow("Open Chat and request this terminal change for review with a one-time passkey.")
-        return
     check = validate_sql(sql, schema, ds.dialect, allowed, mode="write")
+    if PROTECTED_TABLES.intersection(t.casefold() for t in check.tables):
+        s.audit("shell.write_refused", sql=sql, reason="protected")
+        yield s.st.red("ERROR:  security tables (passkeys, approvals) can't be changed from the terminal.")
+        return
     if not check.ok:
         s.audit("shell.write_rejected", sql=sql)
         for line in error_lines(s, "; ".join(check.errors)):

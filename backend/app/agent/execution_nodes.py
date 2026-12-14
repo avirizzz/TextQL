@@ -104,7 +104,7 @@ def _write(ctx: RunCtx, state: AgentState) -> str:
             raise PermissionError("Workspace write access changed before execution.")
         schema = visible_schema(ctx, refresh=True)
         sql = state["sql"]
-        allowed = ctx.acl if tier == "personal" else {t.name for t in schema}
+        allowed = ctx.acl
         check = validate_sql(sql, schema, ctx.dialect(), allowed, ctx.settings.sql_max_rows, mode="write")
         if not check.ok or (tier == "managed" and check.normalized_sql != sql):
             raise ValueError("The reviewed statement no longer matches the current schema.")
@@ -195,6 +195,8 @@ def answer(state: AgentState) -> AgentState:
     data: dict[str, Any] = {"text": text, "run_id": ctx.run_id}
     if state.get("sql"):
         data["sql"] = state["sql"]
+    if state.get("operation") == "proposal":
+        data["proposal"] = True
     if state.get("operation") == "write" and state.get("approval", {}).get("action_id"):
         data["sources"] = [{"kind": "table", "label": t}
                            for t in state.get("validation", {}).get("tables", [])]

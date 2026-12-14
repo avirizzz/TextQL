@@ -117,3 +117,16 @@ async def test_wrong_filter_value_is_caught_and_retried(env):
     errors = [v for v in by(out, "validation") if not v["ok"]]
     assert errors and "stored values" in errors[0]["errors"][0]
     assert by(out, "result")[0]["rows"][0][0] > 0
+
+
+async def test_terminal_agent_drafts_change_but_never_applies_it(env):
+    c, user, ds = env
+    agent = service(c, {"intent": "sandbox_write", "confidence": 0.95},
+                    {"sql": "CREATE INDEX ix_orders_status ON orders(status)"})
+    out = [e async for e in agent.astream(thread_id=thread(user, ds), user=user, datasource_id=ds,
+                                          message="add an index on order status", _terminal_only=True)]
+    (answer,) = by(out, "answer")
+    assert answer["proposal"] is True and answer["sql"].startswith("CREATE INDEX")
+    assert not by(out, "interrupt")
+    con = sqlite3.connect(c.sandboxes.db_path(ds))
+    assert not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'ix_orders_status'").fetchall()

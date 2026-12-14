@@ -7,6 +7,7 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING
 
+from app.shell import sqlflow
 from app.shell.trace import trace_lines
 from app.workspaces.access import access_for
 
@@ -36,8 +37,14 @@ async def ask(self: ShellSession, question: str) -> AsyncIterator[str]:
             else:
                 stream = self.agent.astream(thread_id=f"shell-{uuid.uuid4().hex}", user=principal,
                                             datasource_id=self.ds.id, message=question)
+            proposal = ""
             async for event in stream:
+                if event.type == "answer" and event.data.get("proposal"):
+                    proposal = str(event.data.get("sql") or "")
                 for out in trace_lines(event, st):
+                    yield out
+            if proposal:  # the agent drafted a change; this terminal's human decides
+                async for out in sqlflow.propose(self, proposal):
                     yield out
         except asyncio.CancelledError:
             raise
