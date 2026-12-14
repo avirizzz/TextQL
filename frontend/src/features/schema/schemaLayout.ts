@@ -1,0 +1,84 @@
+// Table list -> React Flow nodes/edges with dagre auto-layout. Isolated tables are packed in a grid.
+import { graphlib, layout } from '@dagrejs/dagre'
+import type { TableSchema } from '@/lib/types'
+import type { CrowFlowEdge, Dir, TableFlowNode } from './schemaTypes'
+
+export const NODE_W = 272
+export const HEAD_H = 46
+export const ROW_H = 26
+export const MAX_COLS = 14
+
+export const nodeHeight = (t: TableSchema) =>
+  HEAD_H + Math.min(t.columns.length, MAX_COLS) * ROW_H + (t.columns.length > MAX_COLS ? ROW_H : 0) + 8
+
+export function buildEdges(tables: TableSchema[]): CrowFlowEdge[] {
+  const names = new Set(tables.map((t) => t.name))
+  const edges: CrowFlowEdge[] = []
+  for (const t of tables) {
+    for (const fk of t.foreign_keys) {
+      if (!names.has(fk.ref_table)) continue
+      const col = t.columns.find((c) => c.name === fk.column)
+      edges.push({
+        id: `${t.name}.${fk.column}->${fk.ref_table}.${fk.ref_column}`,
+        type: 'crow',
+        source: t.name,
+        target: fk.ref_table,
+        sourceHandle: `${fk.column}-s`,
+        targetHandle: `${fk.ref_column}-t`,
+        data: { optional: col?.nullable ?? true, emphasis: 'normal' },
+      })
+    }
+  }
+  return edges
+}
+
+/** Positions per table name. */
+export function layoutTables(tables: TableSchema[], edges: CrowFlowEdge[], dir: Dir): Record<string, { x: number; y: number }> {
+  const connected = new Set(edges.flatMap((e) => [e.source, e.target]))
+  const g = new graphlib.Graph()
+  g.setGraph({ rankdir: dir, nodesep: 36, ranksep: 110, marginx: 24, marginy: 24 })
+  g.setDefaultEdgeLabel(() => ({}))
+  for (const t of tables) if (connected.has(t.name)) g.setNode(t.name, { width: NODE_W, height: nodeHeight(t) })
+  for (const e of edges) g.setEdge(e.source, e.target)
+  layout(g)
+
+  const pos: Record<string, { x: number; y: number }> = {}
+  let maxY = 0
+  let maxX = 0
+  for (const t of tables) {
+    if (!connected.has(t.name)) continue
+    const n = g.node(t.name)
+    pos[t.name] = { x: n.x - NODE_W / 2, y: n.y - nodeHeight(t) / 2 }
+    maxY = Math.max(maxY, pos[t.name].y + nodeHeight(t))
+    maxX = Math.max(maxX, pos[t.name].x + NODE_W)
+  }
+  const loose = tables.filter((t) => !connected.has(t.name))
+  const perRow = dir === 'LR' ? Math.max(1, Math.min(4, Math.ceil(Math.sqrt(loose.length)))) : Math.max(2, Math.floor(maxX / (NODE_W + 36)) || 3)
+  let x = 24
+  let y = maxY ? maxY + 60 : 24
+  let rowH = 0
+  loose.forEach((t, i) => {
+    if (i && i % perRow === 0) {
+      x = 24
+      y += rowH + 36
+      rowH = 0
+    }
+    pos[t.name] = { x, y }
+    x += NODE_W + 36
+    rowH = Math.max(rowH, nodeHeight(t))
+  })
+  return pos
+}
+
+export function buildNodes(
+  tables: TableSchema[], pos: Record<string, { x: number; y: number }>, dsId: string, dir: Dir,
+): TableFlowNode[] {
+  return tables.map((table) => ({
+    id: table.name,
+    type: 'table' as const,
+    position: pos[table.name] ?? { x: 0, y: 0 },
+    width: NODE_W,
+    height: nodeHeight(table),
+    data: { table, dsId, emphasis: 'normal', hiCols: [], dir },
+  }))
+}

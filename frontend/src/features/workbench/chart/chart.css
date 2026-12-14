@@ -1,0 +1,37 @@
+@reference "@/index.css";
+
+.ch-panel { @apply flex h-full min-h-0 flex-col; }
+.ch-controls {
+  @apply flex flex-wrap items-end gap-3 border-b px-3 py-2;
+}
+.ch-field { @apply flex min-w-0 flex-col gap-1; }
+.ch-select { @apply h-7 w-32 text-xs; }
+.ch-ys { @apply flex flex-wrap gap-1; }
+.ch-y {
+  @apply h-7 rounded-md border px-2 text-[11px] text-muted-foreground transition-colors;
+  font-family: var(--font-mono);
+}
+.ch-y:hover { @apply text-foreground; }
+.ch-y[data-on] {
+  @apply text-primary;
+  border-color: rgb(34 211 238 / 45%);
+  background: rgb(34 211 238 / 10%);
+}
+.ch-stage { @apply relative flex min-h-0 flex-1 flex-col p-4; background: var(--card); }
+.ch-title { @apply mb-2 text-sm font-semibold; }
+.ch-canvas { @apply aspect-auto h-full min-h-0 w-full flex-1; }
+.ch-kpis {
+  @apply grid flex-1 content-center gap-3;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.ch-kpi {
+  @apply flex flex-col gap-2 rounded-xl border p-5;
+  background: linear-gradient(160deg, rgb(34 211 238 / 7%), rgb(167 139 250 / 5%));
+}
+.ch-kpi-val { @apply text-5xl font-semibold tracking-tight; }
+.ch-types [data-state="on"] {
+  @apply text-primary;
+  border-color: rgb(34 211 238 / 50%);
+  background: rgb(34 211 238 / 12%);
+  box-shadow: 0 0 14px -4px var(--brand-from);
+}

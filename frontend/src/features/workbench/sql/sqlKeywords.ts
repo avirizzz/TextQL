@@ -1,0 +1,13 @@
+// Static completion vocabulary (SELECT-centric; writes are only allowed on sandboxes).
+export const KEYWORDS = [
+  'SELECT', 'DISTINCT', 'FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'OFFSET', 'JOIN', 'INNER JOIN',
+  'LEFT JOIN', 'RIGHT JOIN', 'CROSS JOIN', 'ON', 'USING', 'AS', 'AND', 'OR', 'NOT', 'IN', 'EXISTS', 'BETWEEN', 'LIKE',
+  'IS NULL', 'IS NOT NULL', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'UNION', 'UNION ALL', 'INTERSECT', 'EXCEPT', 'WITH',
+  'ASC', 'DESC', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'CREATE TABLE', 'ALTER TABLE', 'DROP TABLE',
+]
+
+export const FUNCTIONS = [
+  'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'ROUND', 'ABS', 'COALESCE', 'NULLIF', 'IFNULL', 'LENGTH', 'LOWER', 'UPPER',
+  'SUBSTR', 'TRIM', 'REPLACE', 'CAST', 'DATE', 'DATETIME', 'STRFTIME', 'JULIANDAY', 'ROW_NUMBER', 'RANK', 'DENSE_RANK',
+  'LAG', 'LEAD', 'OVER', 'PARTITION BY', 'GROUP_CONCAT', 'TOTAL', 'RANDOM',
+]

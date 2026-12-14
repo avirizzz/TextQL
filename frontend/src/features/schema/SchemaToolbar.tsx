@@ -1,0 +1,39 @@
+// Floating toolbar over the diagram: search, layout direction, fit, PNG export, stats.
+import { useReactFlow } from '@xyflow/react'
+import { Download, Maximize, MoveHorizontal, MoveVertical, Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import type { Dir } from './schemaTypes'
+
+interface Props {
+  search: string
+  onSearch: (v: string) => void
+  dir: Dir
+  onDir: (d: Dir) => void
+  shown: number
+  total: number
+  edges: number
+  onExport: () => void
+}
+
+export function SchemaToolbar({ search, onSearch, dir, onDir, shown, total, edges, onExport }: Props) {
+  const { fitView } = useReactFlow()
+  return (
+    <div className="er-toolbar glass">
+      <div className="er-search">
+        <Search />
+        <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Filter tables or columns…" aria-label="Filter tables" />
+      </div>
+      <ToggleGroup type="single" size="sm" variant="outline" value={dir} onValueChange={(v) => v && onDir(v as Dir)} aria-label="Layout direction">
+        <ToggleGroupItem value="LR" aria-label="Left to right" title="Left to right"><MoveHorizontal /></ToggleGroupItem>
+        <ToggleGroupItem value="TB" aria-label="Top to bottom" title="Top to bottom"><MoveVertical /></ToggleGroupItem>
+      </ToggleGroup>
+      <Button variant="ghost" size="icon-sm" onClick={() => void fitView({ padding: 0.18, duration: 400 })} aria-label="Fit view" title="Fit view">
+        <Maximize />
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={onExport} aria-label="Export PNG" title="Export PNG"><Download /></Button>
+      <span className="er-stats eyebrow num">{shown}/{total} tables · {edges} fk</span>
+    </div>
+  )
+}

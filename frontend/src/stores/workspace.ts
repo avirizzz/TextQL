@@ -11,6 +11,15 @@ export interface Highlight {
   columns: Record<string, string[]>
 }
 const EMPTY_HIGHLIGHT: Highlight = { tables: [], columns: {} }
+/** One entry of the result history shown as pills in the Results tab (newest first, max 10). */
+export interface ResultEntry {
+  id: number
+  at: number
+  sql: string
+  result: QueryResult
+}
+const HISTORY_MAX = 10
+let resultSeq = 0
 const DS_KEY = 'textql.activeDatasource'
 
 function storedDs(): string | null {
@@ -30,6 +39,10 @@ interface WorkspaceState {
   editorSql: string
   lastResult: QueryResult | null
   lastWrite: WriteResult | null
+  /** Last SQL error message (run/validate); used by "Fix with AI". */
+  lastError: string | null
+  resultHistory: ResultEntry[]
+  activeResultId: number | null
   chartSpec: ChartSpec | null
   highlight: Highlight
   workbenchTab: WorkbenchTab
@@ -41,8 +54,11 @@ interface WorkspaceState {
   loadSchema: (id: string, refresh?: boolean) => Promise<SchemaResponse | null>
   setActiveThread: (id: string | null) => void
   setEditorSql: (sql: string) => void
-  setLastResult: (r: QueryResult | null) => void
+  /** Sets the shown result and records it in the history (sql defaults to the editor SQL). */
+  setLastResult: (r: QueryResult | null, sql?: string) => void
   setLastWrite: (w: WriteResult | null) => void
+  setLastError: (e: string | null) => void
+  selectResult: (id: number) => void
   setChartSpec: (c: ChartSpec | null) => void
   setHighlight: (h: Highlight) => void
   clearHighlight: () => void
@@ -61,6 +77,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   editorSql: '',
   lastResult: null,
   lastWrite: null,
+  lastError: null,
+  resultHistory: [],
+  activeResultId: null,
   chartSpec: null,
   highlight: EMPTY_HIGHLIGHT,
   workbenchTab: 'sql',
@@ -100,8 +119,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setActiveThread: (activeThreadId) => set({ activeThreadId }),
   setEditorSql: (editorSql) => set({ editorSql }),
-  setLastResult: (lastResult) => set({ lastResult }),
+  setLastResult(lastResult, sql) {
+    if (!lastResult) return set({ lastResult: null, activeResultId: null })
+    const entry: ResultEntry = { id: ++resultSeq, at: Date.now(), sql: sql ?? get().editorSql, result: lastResult }
+    set((s) => ({
+      lastResult,
+      lastError: null,
+      activeResultId: entry.id,
+      resultHistory: [entry, ...s.resultHistory].slice(0, HISTORY_MAX),
+    }))
+  },
   setLastWrite: (lastWrite) => set({ lastWrite }),
+  setLastError: (lastError) => set({ lastError }),
+  selectResult(id) {
+    const e = get().resultHistory.find((h) => h.id === id)
+    if (e) set({ lastResult: e.result, activeResultId: id })
+  },
   setChartSpec: (chartSpec) => set({ chartSpec }),
   setHighlight: (highlight) => set({ highlight }),
   clearHighlight: () => set({ highlight: EMPTY_HIGHLIGHT }),
@@ -112,5 +145,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (q.length) set({ terminalQueue: [] })
     return q
   },
-  resetOutputs: () => set({ lastResult: null, lastWrite: null, chartSpec: null, highlight: EMPTY_HIGHLIGHT }),
+  resetOutputs: () =>
+    set({
+      lastResult: null, lastWrite: null, lastError: null, chartSpec: null, highlight: EMPTY_HIGHLIGHT,
+      resultHistory: [], activeResultId: null,
+    }),
 }))

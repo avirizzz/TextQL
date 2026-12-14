@@ -1,0 +1,100 @@
+@reference "@/index.css";
+
+.rt-panel { @apply flex h-full min-h-0 flex-col; }
+.rt-main { @apply flex min-h-0 flex-1 flex-col; }
+.rt-history {
+  @apply flex items-center gap-1.5 overflow-x-auto border-b px-3 py-1.5;
+}
+.rt-pill {
+  @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors;
+  font-family: var(--font-mono);
+}
+.rt-pill:hover { @apply bg-accent text-foreground; }
+.rt-pill[data-active] {
+  @apply text-foreground;
+  border-color: rgb(34 211 238 / 45%);
+  background: rgb(34 211 238 / 10%);
+}
+.rt-pill-meta { @apply opacity-60; }
+
+/* grid */
+.rt-scroll { @apply relative min-h-0 flex-1 overflow-auto; }
+.rt-grid { @apply relative min-w-full text-[12.5px]; }
+.rt-head {
+  @apply sticky top-0 z-10 flex border-b;
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.rt-hcell {
+  @apply relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border-r px-3 text-[11px] font-medium text-muted-foreground select-none transition-colors;
+  font-family: var(--font-mono);
+}
+.rt-hcell:hover { @apply text-foreground; background: rgb(255 255 255 / 3%); }
+.rt-hcell[data-kind="number"] { @apply flex-row-reverse; }
+.rt-hcell[data-sorted] { @apply text-primary; }
+.rt-hname { @apply min-w-0 flex-1 truncate; }
+.rt-hcell[data-kind="number"] .rt-hname { @apply text-right; }
+.rt-ico { @apply size-3 shrink-0 opacity-50; }
+.rt-sort { @apply size-3 shrink-0; }
+.rt-resize {
+  @apply absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none;
+}
+.rt-resize:hover, .rt-resize[data-active] { background: var(--brand-from); box-shadow: 0 0 10px var(--brand-from); }
+.rt-num { @apply sticky left-0 z-[1] w-14 shrink-0 justify-end text-right text-muted-foreground; background: var(--card); }
+.rt-hcell.rt-num { @apply z-[2] cursor-default; }
+.rt-body { @apply relative; }
+.rt-row {
+  @apply absolute top-0 left-0 flex w-full border-b border-transparent transition-colors;
+}
+.rt-row[data-odd] { background: rgb(255 255 255 / 1.8%); }
+.rt-row:hover { background: rgb(34 211 238 / 7%); }
+.rt-row:hover .rt-num { background: color-mix(in oklab, var(--card), var(--brand-from) 10%); }
+.rt-cell {
+  @apply flex shrink-0 items-center overflow-hidden px-3 text-ellipsis whitespace-nowrap;
+}
+.rt-cell > span { @apply truncate; }
+.rt-cell[data-kind="number"] { @apply justify-end text-right; }
+.rt-cell.rt-num { @apply px-3 text-[11px]; }
+.rt-null {
+  @apply rounded px-1 text-[10px] tracking-wider text-muted-foreground italic;
+  font-family: var(--font-mono);
+  background: var(--muted);
+}
+.rt-bool { @apply rounded-full px-2 text-[11px]; font-family: var(--font-mono); }
+.rt-bool[data-v="true"] { color: var(--success); background: rgb(52 211 153 / 12%); }
+.rt-bool[data-v="false"] { color: var(--destructive); background: rgb(248 113 113 / 12%); }
+
+/* footer */
+.rt-foot {
+  @apply flex flex-wrap items-center gap-3 border-t px-3 py-1 text-[11px] text-muted-foreground;
+  background: color-mix(in oklab, var(--background) 60%, transparent);
+}
+.rt-foot b { @apply text-foreground; }
+.rt-foot-item { @apply inline-flex items-center gap-1; }
+.rt-foot-item svg { @apply size-3; }
+.rt-size { @apply h-6 w-28 text-[11px]; }
+.rt-range { @apply min-w-24 text-center; }
+
+/* states */
+.rt-empty {
+  @apply flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground;
+}
+.rt-empty-ico {
+  @apply grid size-12 place-items-center rounded-xl border text-primary;
+  background: rgb(34 211 238 / 6%);
+  box-shadow: 0 0 30px -8px var(--brand-from);
+}
+.rt-error {
+  @apply m-3 flex gap-3 rounded-lg border p-3 text-sm text-destructive;
+  background: rgb(248 113 113 / 7%);
+  border-color: rgb(248 113 113 / 30%);
+}
+.rt-error svg { @apply mt-0.5 size-4 shrink-0; }
+.rt-error pre { @apply my-1.5 text-xs whitespace-pre-wrap text-foreground/80; }
+.rt-link { @apply text-xs text-primary underline-offset-4 hover:underline; }
+.rt-write {
+  @apply m-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm;
+  background: rgb(52 211 153 / 7%);
+  border-color: rgb(52 211 153 / 30%);
+}
+.rt-write svg { @apply size-4 text-success; }
