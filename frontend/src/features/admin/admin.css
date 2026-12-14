@@ -1,0 +1,64 @@
+@reference "@/index.css";
+
+.adm-form {
+  @apply grid gap-4;
+}
+.adm-field {
+  @apply flex flex-col gap-1.5;
+}
+.adm-pw {
+  @apply relative flex items-center;
+}
+.adm-pw input {
+  @apply pr-10;
+}
+.adm-pw button {
+  @apply absolute right-1;
+}
+.adm-meter {
+  @apply flex items-center gap-2;
+}
+.adm-bars {
+  @apply flex gap-1;
+}
+.adm-bars i {
+  @apply h-1 w-8 rounded-full;
+  background: var(--muted);
+}
+.adm-meter[data-level="1"] i[data-on="true"] {
+  background: var(--destructive);
+}
+.adm-meter[data-level="2"] i[data-on="true"] {
+  background: var(--warning);
+}
+.adm-meter[data-level="3"] i[data-on="true"] {
+  background: var(--chart-1);
+}
+.adm-meter[data-level="4"] i[data-on="true"] {
+  background: var(--success);
+}
+.adm-tables {
+  @apply flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-lg border p-2;
+}
+.adm-table-chip {
+  @apply mono rounded-full border px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors outline-none;
+}
+.adm-table-chip:hover {
+  @apply text-foreground;
+}
+.adm-table-chip:focus-visible {
+  @apply ring-2 ring-ring;
+}
+.adm-table-chip[aria-pressed="true"] {
+  color: var(--primary);
+  border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+  background: rgb(34 211 238 / 10%);
+}
+.adm-switch {
+  @apply flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5;
+}
+.adm-confirm {
+  @apply flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3;
+  border-color: color-mix(in oklab, var(--warning) 45%, transparent);
+  background: color-mix(in oklab, var(--warning) 8%, transparent);
+}

@@ -1,0 +1,8 @@
+@reference "@/index.css";
+
+.evl-chart {
+  @apply aspect-auto h-60 w-full;
+}
+.evl-diff {
+  @apply grid gap-3 md:grid-cols-2;
+}

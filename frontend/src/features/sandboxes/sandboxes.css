@@ -1,0 +1,91 @@
+@reference "@/index.css";
+
+.sbx-points {
+  @apply grid gap-3 sm:grid-cols-3;
+}
+.sbx-point {
+  @apply flex items-start gap-3 rounded-lg border px-3 py-2.5;
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+}
+.tpl-grid {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+.tpl-tile {
+  @apply h-full rounded-xl p-0;
+  background-color: var(--card) !important;
+}
+.tpl-btn {
+  @apply relative flex h-full w-full flex-col items-start gap-1.5 p-4 text-left outline-none;
+}
+.tpl-btn:focus-visible {
+  @apply ring-2 ring-ring;
+  border-radius: inherit;
+}
+.tpl-icon {
+  @apply mb-1 grid size-8 place-items-center rounded-lg text-primary;
+  background: rgb(34 211 238 / 10%);
+  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 22%);
+}
+.tpl-name {
+  @apply text-sm font-medium;
+}
+.tpl-desc {
+  @apply line-clamp-3 text-xs text-muted-foreground;
+}
+.tpl-arrow {
+  @apply absolute right-3 top-3 text-muted-foreground opacity-0 transition-opacity;
+}
+.tpl-btn:hover .tpl-arrow,
+.tpl-btn:focus-visible .tpl-arrow {
+  @apply opacity-100;
+}
+.sbx-grid {
+  @apply grid gap-3 md:grid-cols-2 xl:grid-cols-3;
+}
+.sbx-card {
+  @apply panel relative flex h-full flex-col gap-3 overflow-hidden p-4 transition-shadow;
+}
+.sbx-card:hover {
+  box-shadow: var(--shadow-panel), var(--glow);
+}
+.sbx-meta {
+  @apply grid grid-cols-4 gap-2;
+}
+.sbx-meta dt {
+  @apply eyebrow;
+}
+.sbx-meta dd {
+  @apply num text-sm;
+}
+.sbx-watermark {
+  @apply pointer-events-none absolute -bottom-4 -right-3 size-20 opacity-[0.04];
+}
+.sbx-form {
+  @apply grid gap-5;
+}
+.sbx-field {
+  @apply flex flex-col gap-1.5;
+}
+.sbx-hint {
+  @apply text-xs text-muted-foreground;
+}
+.sbx-hint[data-error="true"] {
+  color: var(--destructive);
+}
+.sbx-drop {
+  @apply rounded-xl border border-dashed p-1 transition-colors;
+  background: color-mix(in oklab, var(--card) 50%, transparent);
+}
+.sbx-drop[data-over="true"] {
+  border-color: var(--primary);
+  background: rgb(34 211 238 / 6%);
+}
+.sbx-drop-idle {
+  @apply flex w-full flex-col items-center gap-1.5 rounded-lg px-4 py-8 outline-none;
+}
+.sbx-drop-idle:focus-visible {
+  @apply ring-2 ring-ring;
+}
+.sbx-drop-file {
+  @apply flex flex-wrap items-center gap-3 px-3 py-4;
+}

@@ -1,0 +1,98 @@
+@reference "@/index.css";
+
+.page {
+  @apply h-full overflow-y-auto;
+}
+.page-inner {
+  @apply mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6;
+}
+.page-header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+.page-icon {
+  @apply grid size-11 shrink-0 place-items-center rounded-xl text-primary;
+  background: rgb(34 211 238 / 10%);
+  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 25%), 0 0 24px -6px rgb(34 211 238 / 40%);
+}
+.page-title {
+  @apply text-2xl font-semibold tracking-tight sm:text-3xl;
+}
+.page-lede {
+  @apply mt-1 max-w-2xl text-sm text-muted-foreground;
+}
+.page-actions {
+  @apply flex flex-wrap items-center gap-2;
+}
+.section-head {
+  @apply mb-3 flex items-center justify-between gap-3;
+}
+.section-title {
+  @apply text-sm font-medium tracking-tight;
+}
+.stat-grid {
+  @apply grid grid-cols-2 gap-3 md:grid-cols-4;
+}
+.stat-tile {
+  @apply panel relative flex min-w-0 flex-col gap-1.5 overflow-hidden p-4;
+}
+.stat-tile::after {
+  content: "";
+  @apply pointer-events-none absolute -right-8 -top-8 size-24 rounded-full opacity-20 blur-2xl;
+  background: var(--brand-gradient);
+}
+.stat-label {
+  @apply eyebrow flex items-center gap-1.5;
+}
+.stat-value {
+  @apply num flex items-baseline gap-0.5 text-2xl font-semibold tracking-tight;
+}
+.stat-unit {
+  @apply text-sm font-normal text-muted-foreground;
+}
+.stat-hint {
+  @apply truncate text-xs text-muted-foreground;
+}
+.stat-tile[data-tone="good"] .stat-value {
+  color: var(--success);
+}
+.stat-tile[data-tone="bad"] .stat-value {
+  color: var(--destructive);
+}
+.empty-state {
+  @apply panel flex flex-col items-center justify-center gap-2 px-6 py-12 text-center;
+}
+.empty-icon {
+  @apply grid size-12 place-items-center rounded-full text-primary;
+  background: rgb(34 211 238 / 8%);
+  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 20%);
+}
+.chip {
+  @apply num inline-flex h-5 items-center rounded-full border px-2 text-[11px] text-muted-foreground;
+}
+.chip[data-tone="ok"] {
+  color: var(--success);
+  border-color: color-mix(in oklab, var(--success) 40%, transparent);
+  background: color-mix(in oklab, var(--success) 10%, transparent);
+}
+.chip[data-tone="bad"] {
+  color: var(--destructive);
+  border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+}
+.chip[data-tone="warn"] {
+  color: var(--warning);
+  border-color: color-mix(in oklab, var(--warning) 40%, transparent);
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
+}
+.chip[data-tone="info"] {
+  color: var(--primary);
+  border-color: color-mix(in oklab, var(--primary) 40%, transparent);
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+.data-table-wrap {
+  @apply panel overflow-x-auto p-1;
+}
+.code-block {
+  @apply mono max-h-56 overflow-auto rounded-md border p-3 text-xs leading-relaxed whitespace-pre-wrap;
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+}

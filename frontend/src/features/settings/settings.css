@@ -1,0 +1,38 @@
+@reference "@/index.css";
+
+.set-layout {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
+}
+.set-card {
+  @apply flex flex-col gap-4 p-5;
+}
+.set-field {
+  @apply flex flex-col gap-1.5;
+}
+.set-row {
+  @apply grid gap-4 sm:grid-cols-2;
+}
+.set-hint {
+  @apply text-xs text-muted-foreground;
+}
+.set-hint [data-over="true"] {
+  color: var(--warning);
+}
+.set-switch {
+  @apply flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5;
+}
+.set-dl {
+  @apply flex flex-col gap-2;
+}
+.set-dl > div {
+  @apply flex items-baseline justify-between gap-3 text-sm;
+}
+.set-dl dt {
+  @apply eyebrow;
+}
+.set-facts {
+  @apply flex flex-col divide-y rounded-lg border;
+}
+.set-fact {
+  @apply flex items-center gap-3 px-3 py-2.5;
+}

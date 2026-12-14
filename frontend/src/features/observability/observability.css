@@ -1,0 +1,24 @@
+@reference "@/index.css";
+
+.obs-chart {
+  @apply aspect-auto h-64 w-full;
+}
+.brk-track {
+  @apply h-1.5 overflow-hidden rounded-full;
+  background: var(--muted);
+}
+.brk-fill {
+  @apply h-full rounded-full transition-[width] duration-500;
+}
+.run-toggle {
+  @apply grid size-5 place-items-center rounded text-muted-foreground outline-none;
+}
+.run-toggle:focus-visible {
+  @apply ring-2 ring-ring;
+}
+.run-toggle svg {
+  @apply transition-transform;
+}
+.run-toggle svg[data-open="true"] {
+  @apply rotate-90;
+}
