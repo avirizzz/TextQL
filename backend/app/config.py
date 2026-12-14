@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     llm_model_fallback: str = "groq:llama-3.3-70b-versatile"
     vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
     audio_model: str = "whisper-large-v3-turbo"
+    prompt_guard_model: str | None = "meta-llama/llama-prompt-guard-2-86m"  # extra injection classifier
     llm_max_tokens: int = 2048
     run_token_budget: int = 60_000
 

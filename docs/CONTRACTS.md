@@ -181,6 +181,12 @@ Namespaces: `("users", str(uid), "prefs"|"facts")`, `("episodes", ds_id)`, `("pr
 #   every redirect, max 3), caps size; HTML → text via trafilatura.
 ```
 
+**B6 as built (authoritative over the sketch above):** `ensure_admin(s, settings)`; `create_user(s, username, password,
+role, allowed_tables=None)`; `create_thread(s, user_id, datasource_id, title="New chat")`; `start_run(s, user_id,
+datasource_id, question, thread_id, run_id)`; extra `authenticate(s, username, password) -> User|None`,
+`to_ctx(User) -> UserCtx`, `netguard.FetchError`. CSRF cookie = HMAC of the session jti. `ws_user` rejects a missing
+Origin. The API must add `SlowAPIMiddleware` + the slowapi exception handler for `limiter` defaults to apply.
+
 ## 5. Agent tools + multimodal (`app/tools/*`, `app/multimodal/*`) — task B3b
 ```python
 # app/tools/chart.py: make_chart(columns, rows, question: str = "", preference: str = "auto") -> ChartSpec  (deterministic)
