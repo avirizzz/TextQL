@@ -1,0 +1,19 @@
+# Optional targets for live dialect testing (POSTGRES_TEST_URL / MYSQL_TEST_URL in backend/.env)
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: textql
+      POSTGRES_PASSWORD: textql_local_only
+      POSTGRES_DB: textql
+    ports: ["127.0.0.1:5433:5432"]
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_USER: textql
+      MYSQL_PASSWORD: textql_local_only
+      MYSQL_DATABASE: textql
+      MYSQL_ROOT_PASSWORD: textql_root_local_only
+    ports: ["127.0.0.1:3307:3306"]
+# POSTGRES_TEST_URL=postgresql+psycopg://textql:textql_local_only@127.0.0.1:5433/textql
+# MYSQL_TEST_URL=mysql+pymysql://textql:textql_local_only@127.0.0.1:3307/textql
