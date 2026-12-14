@@ -1,0 +1,70 @@
+@reference "@/index.css";
+
+.app-shell {
+  @apply flex h-svh w-full overflow-hidden;
+}
+.nav-rail {
+  @apply flex w-14 shrink-0 flex-col items-center gap-2 border-r py-3;
+  background: var(--sidebar);
+  border-color: var(--sidebar-border);
+}
+.nav-item {
+  @apply grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors;
+}
+.nav-item:hover {
+  @apply bg-accent text-foreground;
+}
+.nav-item.active {
+  @apply text-primary;
+  background: rgb(34 211 238 / 10%);
+  box-shadow: inset 2px 0 0 var(--brand-from);
+}
+.app-sidebar {
+  @apply flex w-72 shrink-0 flex-col border-r;
+  background: color-mix(in oklab, var(--sidebar) 92%, transparent);
+  border-color: var(--sidebar-border);
+}
+.app-main {
+  @apply flex min-w-0 flex-1 flex-col overflow-hidden;
+}
+.palette-hint {
+  @apply flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors;
+}
+.palette-hint:hover {
+  @apply bg-accent text-foreground;
+}
+.thread-row {
+  @apply relative flex items-center rounded-md;
+}
+.thread-row:hover,
+.thread-row-active {
+  @apply bg-accent;
+}
+.thread-row-active {
+  box-shadow: inset 2px 0 0 var(--brand-from);
+}
+.thread-open {
+  @apply flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5;
+}
+.thread-more {
+  @apply mr-1 grid size-6 place-items-center rounded text-muted-foreground opacity-0 transition-opacity;
+}
+.thread-row:hover .thread-more,
+.thread-more:focus-visible,
+.thread-more[data-state="open"] {
+  @apply opacity-100;
+}
+.user-menu-trigger {
+  @apply flex min-w-0 items-center gap-2 rounded-lg p-1 text-left;
+}
+.user-menu-trigger:hover {
+  @apply bg-accent;
+}
+.resize-handle {
+  @apply w-1.5 bg-transparent transition-colors;
+}
+.resize-handle:hover,
+.resize-handle[data-separator="active"] {
+  background: var(--brand-from);
+  opacity: 0.5;
+}

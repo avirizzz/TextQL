@@ -1,0 +1,88 @@
+/* Semantic helpers shared by every feature. See styles/README.md. */
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+@utility panel {
+  @apply rounded-xl;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--shadow-panel);
+}
+@utility panel-header {
+  @apply flex items-center gap-2 border-b px-3 py-2 text-xs font-medium text-muted-foreground;
+}
+@utility hairline {
+  border: 1px solid var(--border);
+}
+@utility glow {
+  box-shadow: var(--glow);
+}
+@utility accent-gradient-text {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility accent-gradient-bg {
+  background: var(--brand-gradient);
+  color: #04080c;
+}
+@utility accent-gradient-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--brand-gradient) border-box;
+}
+@utility mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "calt", "zero";
+}
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+@utility kbd {
+  @apply inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 text-[10px] text-muted-foreground;
+  font-family: var(--font-mono);
+  background: var(--muted);
+  border-bottom-width: 2px;
+}
+@utility eyebrow {
+  @apply text-[10px] uppercase tracking-[0.14em] text-muted-foreground;
+  font-family: var(--font-mono);
+}
+@utility status-dot {
+  @apply inline-block size-2 shrink-0 rounded-full;
+  background: var(--muted-foreground);
+  &[data-status="ok"] {
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+  }
+  &[data-status="warn"] {
+  background: var(--warning);
+  box-shadow: 0 0 8px var(--warning);
+  }
+  &[data-status="error"] {
+  background: var(--destructive);
+  box-shadow: 0 0 8px var(--destructive);
+  }
+  &[data-pulse="true"] {
+  animation: dot-pulse 1.6s ease-in-out infinite;
+  }
+}
+@utility coming-soon {
+  @apply flex h-full min-h-48 flex-col items-center justify-center gap-2 p-8 text-center;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+}
+
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}

@@ -1,0 +1,94 @@
+/* Dark is the default theme; `.light` on <html> switches to light. */
+:root,
+.dark {
+  color-scheme: dark;
+  --background: #07080b;
+  --foreground: #e7e9ef;
+  --card: #0d0f14;
+  --card-foreground: #e7e9ef;
+  --popover: #0f1218;
+  --popover-foreground: #e7e9ef;
+  --primary: #22d3ee;
+  --primary-foreground: #031318;
+  --secondary: #151922;
+  --secondary-foreground: #e7e9ef;
+  --muted: #11141b;
+  --muted-foreground: #8d96aa;
+  --accent: #1a1f2b;
+  --accent-foreground: #f2f4f8;
+  --destructive: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 12%);
+  --ring: rgb(34 211 238 / 55%);
+  --chart-1: #22d3ee;
+  --chart-2: #a78bfa;
+  --chart-3: #34d399;
+  --chart-4: #fbbf24;
+  --chart-5: #f472b6;
+  --radius: 0.75rem;
+  --sidebar: #0a0c11;
+  --sidebar-foreground: #e7e9ef;
+  --sidebar-primary: #22d3ee;
+  --sidebar-primary-foreground: #031318;
+  --sidebar-accent: #161a24;
+  --sidebar-accent-foreground: #f2f4f8;
+  --sidebar-border: rgb(255 255 255 / 7%);
+  --sidebar-ring: rgb(34 211 238 / 55%);
+
+  /* brand + surfaces */
+  --brand-from: #22d3ee;
+  --brand-to: #a78bfa;
+  --brand-gradient: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  --glass-bg: rgb(16 19 26 / 62%);
+  --glass-border: rgb(255 255 255 / 9%);
+  --glass-blur: 14px;
+  --grid-line: rgb(255 255 255 / 3.5%);
+  --glow: 0 0 0 1px rgb(34 211 238 / 22%), 0 8px 40px -8px rgb(34 211 238 / 28%);
+  --shadow-panel: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px -12px rgb(0 0 0 / 70%);
+}
+
+.light {
+  color-scheme: light;
+  --background: #f5f6fa;
+  --foreground: #0b0d14;
+  --card: #ffffff;
+  --card-foreground: #0b0d14;
+  --popover: #ffffff;
+  --popover-foreground: #0b0d14;
+  --primary: #0891b2;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef4;
+  --secondary-foreground: #0b0d14;
+  --muted: #eef0f5;
+  --muted-foreground: #5b6478;
+  --accent: #e6e9f1;
+  --accent-foreground: #0b0d14;
+  --destructive: #dc2626;
+  --success: #059669;
+  --warning: #d97706;
+  --border: rgb(11 13 20 / 10%);
+  --input: rgb(11 13 20 / 14%);
+  --ring: rgb(8 145 178 / 50%);
+  --chart-1: #0891b2;
+  --chart-2: #7c3aed;
+  --chart-3: #059669;
+  --chart-4: #d97706;
+  --chart-5: #db2777;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0b0d14;
+  --sidebar-primary: #0891b2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef0f5;
+  --sidebar-accent-foreground: #0b0d14;
+  --sidebar-border: rgb(11 13 20 / 8%);
+  --sidebar-ring: rgb(8 145 178 / 50%);
+  --brand-from: #0891b2;
+  --brand-to: #7c3aed;
+  --glass-bg: rgb(255 255 255 / 70%);
+  --glass-border: rgb(11 13 20 / 9%);
+  --grid-line: rgb(11 13 20 / 5%);
+  --glow: 0 0 0 1px rgb(8 145 178 / 25%), 0 8px 32px -8px rgb(8 145 178 / 25%);
+  --shadow-panel: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 10px 28px -12px rgb(11 13 20 / 18%);
+}
