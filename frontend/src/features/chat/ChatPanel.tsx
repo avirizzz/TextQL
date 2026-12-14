@@ -1,13 +1,16 @@
-import { MessagesSquare } from 'lucide-react'
+import { ChatHeader } from './ChatHeader'
+import { Composer } from './composer/Composer'
+import { MessageList } from './MessageList'
+import './chat.css'
+import './run/run.css'
 
-// Stub: replaced by a later task. Keep the exported name and default props.
+/** Chat column: header, scrolling conversation (history + live agent turn) and composer. */
 export function ChatPanel() {
   return (
-    <section className="coming-soon" aria-label="Chat">
-      <MessagesSquare className="size-8 text-primary" />
-      <h2 className="accent-gradient-text text-lg font-semibold">Chat</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">Ask a question in plain English and get verified SQL.</p>
-      <span className="eyebrow">coming soon</span>
+    <section className="chat-panel panel" aria-label="Chat">
+      <ChatHeader />
+      <MessageList />
+      <Composer />
     </section>
   )
 }

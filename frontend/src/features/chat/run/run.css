@@ -1,0 +1,189 @@
+@reference "@/index.css";
+
+/* shared bits */
+.chip {
+  @apply inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[10px] text-muted-foreground;
+  font-family: var(--font-mono);
+  background: var(--muted);
+  border-color: var(--border);
+}
+.chip-warn { color: var(--warning); border-color: rgb(251 191 36 / 30%); background: rgb(251 191 36 / 8%); }
+.chip-danger { color: var(--destructive); border-color: rgb(248 113 113 / 35%); background: rgb(248 113 113 / 10%); }
+.run-section { @apply flex flex-col gap-1.5; }
+.run-section-head { @apply flex items-center gap-1.5; }
+.run-chips { @apply flex flex-wrap gap-1.5; }
+
+/* agent trace */
+.run-trace {
+  @apply overflow-hidden rounded-xl border;
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  border-color: var(--border);
+}
+.run-trace-head { @apply flex w-full items-center gap-2 px-3 py-2 text-left; }
+.run-trace-head:hover { background: rgb(255 255 255 / 3%); }
+.run-trace-sum { @apply min-w-0 flex-1 truncate text-xs text-muted-foreground; }
+.run-trace-list { @apply flex flex-col px-3 pb-2.5 pt-0.5; }
+.run-trace-row { @apply flex items-center gap-2.5 py-1 text-[13px]; }
+.run-trace-icon {
+  @apply relative grid size-5 shrink-0 place-items-center rounded-full;
+  color: var(--success);
+  background: rgb(52 211 153 / 12%);
+}
+.run-trace-row[data-status="running"] .run-trace-icon { color: var(--brand-from); background: rgb(34 211 238 / 12%); }
+.run-trace-row[data-status="running"] .run-trace-label { @apply accent-gradient-text font-medium; }
+.run-trace-line {
+  @apply absolute left-1/2 top-full h-3 w-px -translate-x-1/2;
+  background: var(--border);
+}
+.run-trace-label { @apply min-w-0 flex-1 truncate; }
+
+/* plan */
+.run-plan { @apply flex flex-col gap-1; }
+.run-plan li { @apply flex items-start gap-2 text-[13px] text-muted-foreground; }
+.run-plan li svg { @apply mt-0.5 shrink-0; }
+.run-plan li[data-ok="true"] { color: var(--foreground); }
+.run-plan li[data-ok="true"] svg { color: var(--success); }
+
+/* chips */
+.table-chip {
+  @apply inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-[11px] transition-all;
+  color: var(--brand-from);
+  border-color: rgb(34 211 238 / 25%);
+  background: rgb(34 211 238 / 6%);
+}
+.table-chip:hover { background: rgb(34 211 238 / 14%); box-shadow: 0 0 16px -4px rgb(34 211 238 / 50%); }
+.table-chip-score { @apply text-[9px] opacity-60; }
+.source-chip {
+  @apply inline-flex h-5 items-center gap-1 rounded-full border px-2 text-[10px] text-muted-foreground;
+  border-color: var(--border);
+}
+.follow-chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-all disabled:opacity-50;
+  border-color: rgb(167 139 250 / 30%);
+  background: rgb(167 139 250 / 6%);
+}
+.follow-chip svg { color: var(--brand-to); }
+.follow-chip:not(:disabled):hover { background: rgb(167 139 250 / 15%); transform: translateY(-1px); }
+
+/* sql card */
+.sql-card {
+  @apply overflow-hidden rounded-xl border;
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  border-color: var(--border);
+}
+.sql-card[data-final="true"] { border-color: rgb(34 211 238 / 28%); }
+.sql-card-failed { border-color: rgb(248 113 113 / 35%) !important; }
+.sql-card-head { @apply flex w-full items-center gap-2 px-3 py-2 text-left; }
+.sql-card-head:hover { background: rgb(255 255 255 / 3%); }
+.sql-conf { @apply ml-auto inline-flex items-center gap-1.5 text-[10px] text-muted-foreground; }
+.sql-conf-bar { @apply h-1 w-14 overflow-hidden rounded-full; background: var(--muted); }
+.sql-conf-bar i { @apply block h-full rounded-full; background: var(--brand-gradient); }
+.sql-assumptions {
+  @apply flex list-disc flex-col gap-0.5 px-3 pb-2 pl-7 text-xs text-muted-foreground;
+}
+.sql-explain { @apply px-3 pb-2 text-xs text-muted-foreground; }
+.sql-actions { @apply flex flex-wrap items-center gap-1.5 border-t px-2.5 py-2; }
+.sql-card .code-block-body { @apply rounded-none border-y; border-color: rgb(255 255 255 / 7%); }
+.sql-act {
+  @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors disabled:opacity-50;
+}
+.sql-act:hover:not(:disabled) { @apply bg-accent text-foreground; }
+.sql-act-text { @apply border; border-color: var(--border); }
+.sql-act-run {
+  @apply accent-gradient-bg border-0;
+}
+.sql-act-run:hover:not(:disabled) { box-shadow: 0 0 18px -2px rgb(34 211 238 / 55%); color: #04080c; background: var(--brand-gradient); }
+.sql-act-danger { background: var(--destructive) !important; color: #1a0606 !important; }
+.sql-act-danger:hover { box-shadow: 0 0 18px -2px rgb(248 113 113 / 60%) !important; }
+
+/* validation */
+.valid { @apply flex flex-wrap items-center gap-1.5; }
+.valid-badge {
+  @apply inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium;
+  color: var(--success);
+  background: rgb(52 211 153 / 10%);
+}
+.valid[data-ok="false"] .valid-badge { color: var(--destructive); background: rgb(248 113 113 / 10%); }
+.valid .valid-warn { color: var(--warning); background: rgb(251 191 36 / 10%); }
+.valid-errors { @apply flex w-full list-disc flex-col gap-0.5 pl-4 text-xs; color: var(--destructive); }
+
+/* result preview */
+.result-prev { @apply border-t; }
+.result-prev-head { @apply flex items-center gap-1.5 px-3 pt-2; }
+.result-scroll { @apply max-h-52 overflow-auto px-3 py-2; }
+.result-table { @apply w-full border-collapse text-[11.5px]; font-family: var(--font-mono); }
+.result-table th {
+  @apply sticky top-0 whitespace-nowrap border-b px-2 py-1 text-left text-[10px] font-medium uppercase tracking-wider text-muted-foreground;
+  background: var(--card);
+}
+.result-table td { @apply max-w-[220px] truncate whitespace-nowrap border-b px-2 py-1; border-color: rgb(255 255 255 / 5%); }
+.result-table td[data-num="true"] { @apply text-right tabular-nums; color: var(--brand-from); }
+.result-table td[data-null="true"] { @apply italic text-muted-foreground; }
+.result-more { @apply px-3 pb-2 text-[10px] text-muted-foreground; }
+.chart-hint {
+  @apply flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors;
+  border-color: rgb(167 139 250 / 28%);
+  background: rgb(167 139 250 / 6%);
+}
+.chart-hint:hover { background: rgb(167 139 250 / 13%); }
+
+/* shell */
+.shell-block { @apply overflow-hidden rounded-lg border; background: #05070b; border-color: rgb(255 255 255 / 9%); }
+.shell-bar { @apply flex items-center gap-1 border-b px-2.5 py-1.5; border-color: rgb(255 255 255 / 7%); }
+.shell-bar span { @apply size-2 rounded-full; background: rgb(255 255 255 / 14%); }
+.shell-bar span:nth-child(1) { background: #f87171; }
+.shell-bar span:nth-child(2) { background: #fbbf24; }
+.shell-bar span:nth-child(3) { background: #34d399; }
+.shell-bar em { @apply ml-2 not-italic; }
+.shell-body { @apply max-h-48 overflow-auto whitespace-pre-wrap break-words px-3 py-2 text-xs leading-relaxed; font-family: var(--font-mono); color: #c9d1e0; }
+.shell-prompt { color: var(--brand-from); }
+.shell-block[data-ok="false"] .shell-body { color: var(--destructive); }
+
+/* answer meta */
+.ans-meta { @apply flex flex-col gap-2.5; }
+.ans-conf { @apply flex items-center gap-2 text-xs; }
+.ans-conf-bar { @apply h-1.5 w-28 overflow-hidden rounded-full; background: var(--muted); }
+.ans-conf-bar i { @apply block h-full rounded-full transition-all; background: var(--success); }
+.ans-conf[data-tone="mid"] .ans-conf-bar i { background: var(--warning); }
+.ans-conf[data-tone="low"] .ans-conf-bar i { background: var(--destructive); }
+.ans-caveats {
+  @apply flex gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed;
+  color: var(--warning);
+  background: rgb(251 191 36 / 7%);
+  border-color: rgb(251 191 36 / 25%);
+}
+.ans-caveats ul { @apply flex flex-col gap-0.5; color: var(--foreground); }
+.ans-follow { @apply flex flex-col gap-1.5; }
+
+/* usage + feedback */
+.usage { @apply flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md text-[11px] text-muted-foreground outline-none; font-family: var(--font-mono); }
+.usage span { @apply inline-flex items-center gap-1; }
+.usage b { @apply font-medium text-foreground; }
+.usage-card { @apply w-80 gap-1.5 text-xs; }
+.usage-call { @apply grid grid-cols-[1fr_auto_auto_auto] items-center gap-2; font-family: var(--font-mono); font-size: 11px; }
+.usage-call span:nth-child(2) { @apply max-w-24 truncate; }
+.usage-total { @apply border-t pt-1.5 text-[11px] text-muted-foreground; }
+.feedback { @apply flex items-center gap-0.5; }
+.feedback-btn { @apply grid size-7 place-items-center rounded-md text-muted-foreground transition-colors; }
+.feedback-btn:hover { @apply bg-accent text-foreground; }
+.feedback-btn.is-up { color: var(--success); background: rgb(52 211 153 / 12%); }
+.feedback-btn.is-down { color: var(--destructive); background: rgb(248 113 113 / 12%); }
+.feedback-pop { @apply gap-2; }
+.feedback-text {
+  @apply w-full resize-none rounded-md border bg-transparent px-2 py-1.5 text-xs outline-none;
+  border-color: var(--input);
+}
+.feedback-text:focus { border-color: var(--ring); }
+
+/* errors */
+.err-card {
+  @apply flex items-start gap-2.5 rounded-xl border p-3 text-sm;
+  color: var(--destructive);
+  background: rgb(248 113 113 / 6%);
+  border-color: rgb(248 113 113 / 30%);
+}
+.err-card.err-manual { color: var(--warning); background: rgb(251 191 36 / 6%); border-color: rgb(251 191 36 / 30%); }
+.err-title { @apply text-[13px] font-semibold; }
+.err-msg { @apply mt-0.5 text-xs leading-relaxed; color: var(--foreground); }
+.err-sugg { @apply mt-1 flex list-disc flex-col gap-0.5 pl-4 text-xs; color: var(--muted-foreground); }
+.err-card .run-chips { @apply mt-2; }

@@ -13,6 +13,8 @@ interface ChatState {
   messagesByThread: Record<string, ChatMessage[]>
   /** Live run per thread id (trace, streaming text, interrupt, abort controller). */
   runs: Record<string, LiveRun>
+  /** Finished runs by run id (events + timings), so past turns keep their trace in the chat. */
+  archive: Record<string, LiveRun>
 
   loadThreads: () => Promise<void>
   createThread: (title?: string) => Promise<Thread>
@@ -33,7 +35,10 @@ export const useChatStore = create<ChatState>((set, get) => {
   /** Shared by send() and resume(): open the stream and fold events into the run. */
   async function stream(tid: string, path: string, body: unknown) {
     const abort = new AbortController()
-    patchRun(tid, (r) => ({ ...newRun(abort), events: r.status === 'interrupted' ? r.events : [] }))
+    patchRun(tid, (r) => {
+      const keep = r.status === 'interrupted'
+      return { ...newRun(abort), events: keep ? r.events : [], times: keep ? r.times : [] }
+    })
     await streamEvents(path, body, {
       signal: abort.signal,
       onEvent: (ev) => {
@@ -55,6 +60,7 @@ export const useChatStore = create<ChatState>((set, get) => {
   /** Move the streamed answer into message history once (idempotent per run). */
   function finishTurn(tid: string) {
     const r = get().runs[tid]
+    if (r?.runId) set((s) => ({ archive: { ...s.archive, [r.runId!]: { ...r, abort: null } } }))
     const text = r?.finalAnswer ?? r?.answerText
     if (!r || !text) return
     const msgs = get().messagesByThread[tid] ?? []
@@ -64,11 +70,22 @@ export const useChatStore = create<ChatState>((set, get) => {
     patchRun(tid, (x) => ({ ...x, answerText: '', finalAnswer: null }))
   }
 
+  /** A run that ended without an answer (error, cancel) still needs a slot in history before the next turn. */
+  function settlePrev(tid: string) {
+    const r = get().runs[tid]
+    if (!r?.runId || !r.events.length || r.status === 'streaming') return
+    const has = (get().messagesByThread[tid] ?? []).some((m) => m.meta?.run_id === r.runId)
+    if (has) return
+    set((s) => ({ archive: { ...s.archive, [r.runId!]: { ...r, abort: null } } }))
+    pushMessage(tid, { role: 'assistant', content: '', meta: { run_id: r.runId } })
+  }
+
   return {
     threads: [],
     threadsLoading: false,
     messagesByThread: {},
     runs: {},
+    archive: {},
 
     async loadThreads() {
       set({ threadsLoading: true })
@@ -119,6 +136,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       let tid = useWorkspaceStore.getState().activeThreadId
       if (!tid) tid = (await get().createThread(message.slice(0, 60))).id
       if (get().runs[tid]?.status === 'streaming') return
+      settlePrev(tid)
       pushMessage(tid, { role: 'user', content: message, meta: attachments.length ? { attachments: attachments as never } : null })
       await stream(tid, `/threads/${tid}/messages`, { message, attachments })
       void get().loadThreads()

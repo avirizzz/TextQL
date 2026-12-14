@@ -9,6 +9,8 @@ export interface LiveRun {
   status: RunStatus
   /** Ordered events of the current run (trace panel reads this). */
   events: AgentEvent[]
+  /** Arrival time (epoch ms) of each event, parallel to `events`. */
+  times: number[]
   /** Answer text streamed so far (token events), replaced by the final `answer`. */
   answerText: string
   finalAnswer: string | null
@@ -19,7 +21,7 @@ export interface LiveRun {
 }
 
 export const EMPTY_RUN: LiveRun = {
-  runId: null, status: 'idle', events: [], answerText: '', finalAnswer: null,
+  runId: null, status: 'idle', events: [], times: [], answerText: '', finalAnswer: null,
   pendingInterrupt: null, error: null, usage: null, abort: null,
 }
 
@@ -28,7 +30,7 @@ export function newRun(abort: AbortController): LiveRun {
 }
 
 export function reduceRun(run: LiveRun, ev: AgentEvent): LiveRun {
-  const next: LiveRun = { ...run, events: [...run.events, ev] }
+  const next: LiveRun = { ...run, events: [...run.events, ev], times: [...run.times, Date.now()] }
   switch (ev.type) {
     case 'run_started':
       next.runId = ev.data.run_id

@@ -1,0 +1,113 @@
+@reference "@/index.css";
+
+.composer-wrap {
+  @apply shrink-0 px-4 pb-4 pt-2;
+}
+.composer {
+  @apply relative flex flex-col gap-1 rounded-2xl border p-2 transition-shadow;
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-panel);
+}
+.composer:focus-within {
+  border-color: color-mix(in oklab, var(--brand-from) 55%, transparent);
+  box-shadow: var(--shadow-panel), 0 0 0 3px rgb(34 211 238 / 10%), 0 0 36px -10px rgb(34 211 238 / 35%);
+}
+.composer.is-drag {
+  border-style: dashed;
+  border-color: var(--brand-to);
+}
+.composer.is-streaming::after {
+  content: "";
+  @apply pointer-events-none absolute inset-x-6 -top-px h-px;
+  background: var(--brand-gradient);
+  background-size: 200% 100%;
+  animation: composer-scan 1.6s linear infinite;
+}
+.composer-field {
+  @apply relative px-2 pt-1;
+}
+.composer-input {
+  @apply block max-h-[200px] w-full resize-none bg-transparent text-sm leading-relaxed outline-none;
+}
+.composer-ph {
+  @apply pointer-events-none absolute inset-x-2 top-1 truncate text-sm leading-relaxed text-muted-foreground;
+  opacity: 0.75;
+}
+.composer-bar {
+  @apply flex items-center gap-2 px-1 pb-0.5;
+}
+.composer-ico {
+  @apply grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors;
+}
+.composer-ico:hover {
+  @apply bg-accent text-foreground;
+}
+.composer-hint {
+  @apply hidden items-center gap-1 text-[11px] text-muted-foreground sm:inline-flex;
+}
+.composer-count {
+  @apply text-[11px] text-muted-foreground;
+}
+.composer-count.is-near {
+  color: var(--warning);
+}
+.composer-send {
+  @apply accent-gradient-bg grid size-8 place-items-center rounded-lg transition-all;
+}
+.composer-send:hover:not(:disabled) {
+  box-shadow: 0 0 20px -2px rgb(34 211 238 / 55%);
+  transform: translateY(-1px);
+}
+.composer-send:disabled {
+  @apply cursor-not-allowed opacity-35;
+}
+.composer-stop {
+  @apply inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors;
+  color: var(--destructive);
+  border-color: rgb(248 113 113 / 40%);
+  background: rgb(248 113 113 / 8%);
+}
+.composer-stop:hover {
+  background: rgb(248 113 113 / 16%);
+}
+
+.att-list {
+  @apply flex flex-wrap gap-1.5 px-1 pt-1;
+}
+.att-chip {
+  @apply flex max-w-[210px] items-center gap-1.5 rounded-lg border py-1 pl-1 pr-1.5 text-xs;
+  background: var(--muted);
+  border-color: var(--border);
+}
+.att-chip[data-busy="true"] {
+  opacity: 0.8;
+}
+.att-thumb {
+  @apply relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-md text-muted-foreground;
+  background: var(--card);
+}
+.att-thumb img {
+  @apply size-full object-cover;
+}
+.att-spin {
+  @apply absolute text-primary;
+}
+.att-name {
+  @apply truncate;
+}
+.att-x {
+  @apply grid size-5 shrink-0 place-items-center rounded text-muted-foreground;
+}
+.att-x:hover {
+  @apply bg-accent text-foreground;
+}
+
+@keyframes composer-scan {
+  from { background-position: 0 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer.is-streaming::after { animation: none; }
+}
