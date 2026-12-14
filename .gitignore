@@ -1,0 +1,34 @@
+# Reference copy of the old repo (read-only, not part of this project)
+reference/
+
+# Generated data
+data/*.sqlite
+data/*.db
+backend/.chroma/
+*.sqlite-journal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# TextQL runtime state
+backend/var/
+backend/.venv/
+backend/evals/reports/*.json
