@@ -1,4 +1,4 @@
-import { PanelLeftClose, Plus } from 'lucide-react'
+import { Plus, SidebarSimple } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -20,7 +20,7 @@ export function Sidebar() {
       <div className="flex items-center justify-between px-3 pt-3">
         <Wordmark />
         <Button variant="ghost" size="icon-sm" aria-label="Collapse sidebar" onClick={() => setOpen(false)}>
-          <PanelLeftClose />
+          <SidebarSimple />
         </Button>
       </div>
       <div className="flex flex-col gap-3 p-3">

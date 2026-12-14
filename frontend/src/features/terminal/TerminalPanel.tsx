@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { SquareTerminal } from 'lucide-react'
+import { TerminalWindow } from '@phosphor-icons/react'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TerminalToolbar } from './TerminalToolbar'
 import { useTerminalSession } from './useTerminalSession'
@@ -27,7 +27,7 @@ export function TerminalPanel() {
         <div ref={hostRef} className="term-host" />
         {!dsId && (
           <div className="term-empty">
-            <SquareTerminal className="size-6 text-primary" />
+            <TerminalWindow className="size-6 text-primary" />
             <p>Pick a datasource to open a shell.</p>
           </div>
         )}

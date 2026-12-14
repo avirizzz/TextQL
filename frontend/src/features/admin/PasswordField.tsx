@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeSlash } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,7 +25,7 @@ export function PasswordField({ value, onChange, label = 'Password', optional }:
           aria-invalid={!!value && score === 0} />
         <Button type="button" variant="ghost" size="icon-sm" onClick={() => setShow(!show)}
           aria-label={show ? 'Hide password' : 'Show password'}>
-          {show ? <EyeOff /> : <Eye />}
+          {show ? <EyeSlash /> : <Eye />}
         </Button>
       </div>
       <div id={`${id}-meter`} className="adm-meter" data-level={value ? score : -1} role="status">

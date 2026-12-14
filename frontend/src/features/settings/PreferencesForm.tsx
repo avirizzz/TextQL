@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, RotateCcw, Save } from 'lucide-react'
+import { ArrowCounterClockwise, FloppyDisk, SpinnerGap } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -93,9 +93,9 @@ export function PreferencesForm({ initial }: { initial: UserPrefs }) {
         )}
       </Field>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" disabled={!dirty} onClick={() => setDraft(initial)}><RotateCcw /> Reset</Button>
+        <Button type="button" variant="ghost" disabled={!dirty} onClick={() => setDraft(initial)}><ArrowCounterClockwise /> Reset</Button>
         <Button type="submit" disabled={!dirty || save.isPending}>
-          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Save changes
+          {save.isPending ? <SpinnerGap className="animate-spin" /> : <FloppyDisk />} Save changes
         </Button>
       </div>
     </form>

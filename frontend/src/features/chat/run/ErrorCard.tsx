@@ -1,5 +1,5 @@
 // Error card: recoverable retry, plus the manual-mode card (llm_unavailable) with suggested tables.
-import { CircleAlert, RotateCcw, TerminalSquare } from 'lucide-react'
+import { ArrowCounterClockwise, TerminalWindow, WarningCircle } from '@phosphor-icons/react'
 import type { ErrorData } from '@/lib/types'
 import { useWorkspaceStore } from '@/stores/workspace'
 
@@ -7,7 +7,7 @@ export function ErrorCard({ e, onRetry }: { e: ErrorData; onRetry?: () => void }
   if (e.code === 'llm_unavailable') return <ManualMode e={e} />
   return (
     <div className="err-card" role="alert">
-      <CircleAlert className="size-4 shrink-0" />
+      <WarningCircle className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="err-title">Something went wrong{e.code ? <span className="mono"> · {e.code}</span> : null}</div>
         <p className="err-msg">{e.message}</p>
@@ -15,7 +15,7 @@ export function ErrorCard({ e, onRetry }: { e: ErrorData; onRetry?: () => void }
       </div>
       {(e.recoverable ?? true) && onRetry && (
         <button type="button" className="sql-act sql-act-text" onClick={onRetry}>
-          <RotateCcw className="size-3.5" /> Retry
+          <ArrowCounterClockwise className="size-3.5" /> Retry
         </button>
       )}
     </div>
@@ -27,7 +27,7 @@ function ManualMode({ e }: { e: ErrorData }) {
   const ws = useWorkspaceStore.getState
   return (
     <div className="err-card err-manual" role="status">
-      <TerminalSquare className="size-4 shrink-0" />
+      <TerminalWindow className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="err-title">Manual mode: no LLM configured</div>
         <p className="err-msg">{e.message || 'The language model is unavailable, so SQL can’t be generated automatically.'}</p>

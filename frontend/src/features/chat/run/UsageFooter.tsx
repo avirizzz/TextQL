@@ -1,5 +1,5 @@
 // Tokens / cost / latency footer; hover reveals the per-call model breakdown.
-import { Coins, Gauge, RefreshCcw, Timer } from 'lucide-react'
+import { ArrowsClockwise, Coins, Gauge, Timer } from '@phosphor-icons/react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import type { UsageData } from '@/lib/types'
 import { fmtCost, fmtMs, fmtNum } from '../format'
@@ -13,7 +13,7 @@ export function UsageFooter({ u }: { u: UsageData }) {
           <span><Gauge className="size-3" /><b className="num">{fmtNum((u.tokens_in ?? 0) + (u.tokens_out ?? 0))}</b> tok</span>
           <span><Coins className="size-3" /><b className="num">{fmtCost(u.cost_usd)}</b></span>
           <span><Timer className="size-3" /><b className="num">{fmtMs(u.latency_ms)}</b></span>
-          {!!u.retries && <span><RefreshCcw className="size-3" /><b className="num">{u.retries}</b> retr{u.retries > 1 ? 'ies' : 'y'}</span>}
+          {!!u.retries && <span><ArrowsClockwise className="size-3" /><b className="num">{u.retries}</b> retr{u.retries > 1 ? 'ies' : 'y'}</span>}
           {calls.length > 0 && <span>{calls.length} model call{calls.length > 1 ? 's' : ''}</span>}
         </div>
       </HoverCardTrigger>

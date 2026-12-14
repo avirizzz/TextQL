@@ -1,4 +1,4 @@
-import { Waypoints } from 'lucide-react'
+import { GitBranch } from '@phosphor-icons/react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useChatStore } from '@/stores/chat'
 import { derive } from './derive'
@@ -20,7 +20,7 @@ export function TracePanel() {
     return (
       <section className="trace panel" aria-label="Agent trace">
         <div className="trace-blank">
-          <Waypoints className="size-8 text-primary" />
+          <GitBranch className="size-8 text-primary" />
           <h2 className="accent-gradient-text text-lg font-semibold">Agent trace</h2>
           <p className="max-w-sm text-sm text-muted-foreground">
             Ask a question and every node, tool call and retry of the run appears here.
@@ -35,7 +35,7 @@ export function TracePanel() {
   return (
     <section className="trace panel" aria-label="Agent trace">
       <header className="trace-head">
-        <Waypoints className="size-4 text-primary" />
+        <GitBranch className="size-4 text-primary" />
         <span className="eyebrow">Run</span>
         <span className="mono trace-run">{run.runId ?? '…'}</span>
         {live && <span className="status-dot" data-status="ok" data-pulse="true" />}

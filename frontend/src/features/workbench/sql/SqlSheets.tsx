@@ -1,5 +1,5 @@
 // Side sheets: markdown explanation and the transpile comparison.
-import { Check, Copy, FlaskConical } from 'lucide-react'
+import { Check, Copy, Flask } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -38,7 +38,7 @@ export function TranspileSheet({ a }: { a: SqlActions }) {
           <SheetTitle>Transpile to {t?.target}</SheetTitle>
           <SheetDescription className="flex flex-wrap items-center gap-2">
             {r?.ok ? <span className="wb-chip" data-tone="ok"><Check />parsed</span> : <span className="wb-chip" data-tone="error">failed</span>}
-            {r?.tested_on_target && <span className="wb-chip" data-tone="ok"><FlaskConical />tested on live target</span>}
+            {r?.tested_on_target && <span className="wb-chip" data-tone="ok"><Flask />tested on live target</span>}
             {r?.target_message && <span className="text-xs">{r.target_message}</span>}
           </SheetDescription>
         </SheetHeader>

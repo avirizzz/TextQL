@@ -3,9 +3,6 @@
 .login-page {
   @apply relative grid min-h-svh place-items-center overflow-hidden px-4 py-10;
 }
-.login-beams {
-  @apply opacity-60;
-}
 .login-content {
   @apply relative z-10 flex w-full max-w-sm flex-col items-center gap-6;
 }
@@ -13,16 +10,16 @@
   @apply flex flex-col items-center gap-2 text-center;
 }
 .login-title {
-  @apply text-5xl font-semibold tracking-tight;
+  @apply text-5xl font-bold tracking-tight;
 }
 .login-tagline {
-  @apply text-sm;
+  @apply mono text-xs uppercase tracking-[0.16em] text-muted-foreground;
 }
 .login-card {
-  @apply w-full rounded-2xl border p-6;
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  box-shadow: var(--shadow-panel), var(--glow);
+  @apply w-full rounded-sm border p-6;
+  background: var(--card);
+  border-color: var(--brutal-border);
+  box-shadow: 5px 5px 0 0 var(--primary);
 }
 .field {
   @apply flex flex-col gap-1.5;

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brain, Trash2 } from 'lucide-react'
+import { Brain, Trash } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -49,7 +49,7 @@ export function MemoryList() {
                 <p className="mono truncate text-[11px] text-muted-foreground">{f.key}</p>
               </div>
               <Button variant="ghost" size="icon-sm" aria-label={`Forget: ${f.text}`} onClick={() => setTarget(f)}>
-                <Trash2 />
+                <Trash />
               </Button>
             </li>
           ))}

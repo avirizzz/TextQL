@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Database, LogOut, MessageSquarePlus, Moon, SquareTerminal } from 'lucide-react'
+import { ChatCircleText, Database, Moon, SignOut, Sun, TerminalWindow } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
@@ -7,12 +7,12 @@ import {
 import { useSessionStore } from '@/stores/session'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
-import { NAV_ITEMS } from './nav-items'
+import { NAV_ITEMS, SETTINGS_NAV_ITEMS } from './nav-items'
 import { useNewChat } from './useNewChat'
 
 /** Global ⌘K palette: navigate, new chat, switch datasource, terminal, theme. */
 export function CommandPalette() {
-  const { paletteOpen, setPaletteOpen, toggleTheme } = useUiStore()
+  const { paletteOpen, setPaletteOpen, theme, toggleTheme } = useUiStore()
   const isAdmin = useSessionStore((s) => s.user?.role === 'admin')
   const logout = useSessionStore((s) => s.logout)
   const { datasources, setActiveDatasource, setWorkbenchTab } = useWorkspaceStore()
@@ -41,15 +41,23 @@ export function CommandPalette() {
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>
         <CommandGroup heading="Actions">
-          <CommandItem onSelect={run(() => { navigate('/'); newChat() })}><MessageSquarePlus /> New chat</CommandItem>
+          <CommandItem onSelect={run(() => { navigate('/'); newChat() })}><ChatCircleText /> New chat</CommandItem>
           <CommandItem onSelect={run(() => { navigate('/'); setWorkbenchTab('terminal') })}>
-            <SquareTerminal /> Open terminal
+            <TerminalWindow /> Open terminal
           </CommandItem>
-          <CommandItem onSelect={run(toggleTheme)}><Moon /> Toggle theme</CommandItem>
+          <CommandItem onSelect={run(toggleTheme)}>
+            {theme === 'light' ? <Moon /> : <Sun />} Switch to {theme === 'light' ? 'dark' : 'white'} mode
+          </CommandItem>
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Go to">
-          {NAV_ITEMS.filter((i) => !('admin' in i) || isAdmin).map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <CommandItem key={to} onSelect={run(() => navigate(to))}><Icon /> {label}</CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandSeparator />
+        <CommandGroup heading="Settings &amp; Tools">
+          {SETTINGS_NAV_ITEMS.filter((i) => !('admin' in i) || isAdmin).map(({ to, label, icon: Icon }) => (
             <CommandItem key={to} onSelect={run(() => navigate(to))}><Icon /> {label}</CommandItem>
           ))}
         </CommandGroup>
@@ -63,7 +71,7 @@ export function CommandPalette() {
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup>
-          <CommandItem onSelect={run(async () => { await logout(); navigate('/login') })}><LogOut /> Log out</CommandItem>
+          <CommandItem onSelect={run(async () => { await logout(); navigate('/login') })}><SignOut /> Log out</CommandItem>
         </CommandGroup>
       </CommandList>
     </CommandDialog>

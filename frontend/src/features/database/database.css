@@ -1,0 +1,84 @@
+@reference "@/index.css";
+
+.dbw-hero {
+  @apply panel flex flex-wrap items-start justify-between gap-4 p-5;
+}
+.dbw-hero-meta {
+  @apply flex min-w-0 flex-1 flex-col gap-2;
+}
+.dbw-title-row {
+  @apply flex flex-wrap items-center gap-2.5;
+}
+.dbw-title {
+  @apply text-xl font-bold tracking-tight sm:text-2xl;
+}
+.dbw-actions {
+  @apply flex flex-wrap items-center gap-2;
+}
+.dbw-conn-grid {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+.dbw-conn-card {
+  @apply panel flex flex-col gap-1.5 p-3.5;
+}
+.dbw-conn-top {
+  @apply flex items-center justify-between gap-2;
+}
+.dbw-conn-val {
+  @apply text-sm font-semibold;
+}
+.dbw-tools {
+  @apply grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4;
+}
+.dbw-tool-btn {
+  @apply flex items-center gap-3 rounded-sm border bg-card p-3.5 text-left transition-all;
+  border-color: var(--border);
+  box-shadow: var(--shadow-card);
+}
+.dbw-tool-btn:hover {
+  border-color: var(--foreground);
+  box-shadow: 3px 3px 0 0 var(--primary);
+  transform: translate(-1px, -1px);
+}
+.dbw-tool-ico {
+  @apply grid size-9 shrink-0 place-items-center rounded-sm border text-primary;
+  background: rgb(217 4 41 / 8%);
+  border-color: rgb(217 4 41 / 28%);
+}
+.dbw-tables-head {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+.dbw-search {
+  @apply relative w-full sm:w-64;
+}
+.dbw-search svg {
+  @apply pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground;
+}
+.dbw-search input {
+  @apply h-8 pl-8 text-xs;
+}
+.dbw-table-grid {
+  @apply grid gap-3 md:grid-cols-2 xl:grid-cols-3;
+}
+.dbw-table-card {
+  @apply panel flex flex-col justify-between gap-3 p-4 transition-all;
+}
+.dbw-table-card:hover {
+  border-color: var(--foreground);
+  box-shadow: 3px 3px 0 0 var(--primary);
+}
+.dbw-table-cols {
+  @apply flex flex-wrap gap-1;
+}
+.dbw-col-tag {
+  @apply mono inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 text-[10px] text-muted-foreground;
+  background: var(--muted);
+}
+.dbw-col-tag[data-pk="true"] {
+  color: var(--foreground);
+  border-color: var(--brutal-border);
+}
+.dbw-col-tag[data-pii="true"] {
+  color: var(--destructive);
+  border-color: rgb(217 4 41 / 35%);
+}

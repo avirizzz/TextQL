@@ -8,16 +8,15 @@
 .er-flow .react-flow__attribution { display: none; }
 .er-edge { transition: opacity 0.25s, stroke 0.25s; }
 .er-edge[data-emphasis="glow"] {
-  stroke: var(--brand-from) !important;
+  stroke: var(--primary) !important;
   stroke-width: 2.2 !important;
-  filter: drop-shadow(0 0 5px var(--brand-from));
 }
 .er-edge[data-emphasis="dim"] { opacity: 0.15; }
 .er-flow .react-flow__controls {
-  @apply overflow-hidden rounded-lg border;
-  box-shadow: var(--shadow-panel);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
+  @apply overflow-hidden rounded-sm border;
+  box-shadow: var(--shadow-card);
+  background: var(--card);
+  border-color: var(--brutal-border);
 }
 .er-flow .react-flow__controls-button {
   @apply border-b text-foreground;
@@ -27,16 +26,19 @@
 .er-flow .react-flow__controls-button:hover { background: var(--accent); }
 .er-flow .react-flow__controls-button svg { fill: currentColor; }
 .er-flow .react-flow__minimap {
-  @apply overflow-hidden rounded-lg border;
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
+  @apply overflow-hidden rounded-sm border;
+  background: var(--card);
+  border-color: var(--brutal-border);
+  box-shadow: var(--shadow-card);
 }
 .er-flow .react-flow__background pattern circle { fill: var(--input); }
 
 /* toolbar */
 .er-toolbar {
-  @apply absolute top-3 left-3 z-10 flex items-center gap-2 rounded-xl p-1.5;
-  box-shadow: var(--shadow-panel);
+  @apply absolute top-3 left-3 z-10 flex items-center gap-2 rounded-sm border p-1.5;
+  background: var(--card);
+  border-color: var(--brutal-border);
+  box-shadow: var(--shadow-card);
 }
 .er-search { @apply relative; }
 .er-search svg { @apply pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground; }
@@ -45,46 +47,46 @@
 
 /* table node */
 .er-node {
-  @apply w-68 overflow-hidden rounded-xl border text-[11.5px] transition-all duration-300;
-  background: color-mix(in oklab, var(--card) 92%, transparent);
-  border-color: var(--glass-border);
+  @apply w-68 overflow-hidden rounded-sm border text-[11.5px] transition-all duration-300;
+  background: var(--card);
+  border-color: var(--brutal-border);
   box-shadow: var(--shadow-panel);
 }
-.er-node:hover { border-color: rgb(34 211 238 / 35%); }
-.er-node[data-selected] { border-color: var(--brand-from); }
+.er-node:hover { border-color: var(--foreground); }
+.er-node[data-selected] { border-color: var(--primary); }
 .er-node[data-emphasis="glow"] {
-  border-color: var(--brand-from);
-  box-shadow: var(--glow), 0 0 0 1px var(--brand-from);
+  border-color: var(--primary);
+  box-shadow: 3px 3px 0 0 var(--primary);
 }
 .er-node[data-emphasis="dim"] { opacity: 0.28; filter: saturate(0.5); }
 .er-head {
   @apply flex h-11.5 w-full items-center gap-2 px-3 text-left transition-colors;
-  background: linear-gradient(100deg, rgb(34 211 238 / 14%), rgb(167 139 250 / 10%));
+  background: var(--muted);
   border-bottom: 1px solid var(--border);
 }
-.er-head:hover { background: linear-gradient(100deg, rgb(34 211 238 / 22%), rgb(167 139 250 / 16%)); }
+.er-head:hover { background: var(--accent); }
 .er-head-ico { @apply size-3.5 shrink-0 text-primary; }
 .er-name { @apply min-w-0 flex-1 truncate text-[12.5px] font-semibold; }
 .er-rows {
-  @apply rounded-full border px-1.5 text-[10px] text-muted-foreground;
-  background: var(--muted);
+  @apply rounded-xs border px-1.5 text-[10px] text-muted-foreground;
+  background: var(--card);
 }
 .er-cols { @apply m-0 list-none p-0 pb-2; }
 .er-col {
   @apply relative flex h-6.5 items-center gap-1.5 px-3 transition-colors;
 }
-.er-col:hover { background: rgb(255 255 255 / 3.5%); }
+.er-col:hover { background: var(--accent); }
 .er-col[data-hi] {
-  background: linear-gradient(90deg, rgb(34 211 238 / 20%), rgb(34 211 238 / 4%));
-  box-shadow: inset 2px 0 0 var(--brand-from);
+  background: rgb(239 35 60 / 12%);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 .er-col-ico { @apply inline-grid size-3.5 shrink-0 place-items-center; }
 .er-pk { @apply size-3 text-warning; }
-.er-fk { @apply size-3 text-chart-2; }
+.er-fk { @apply size-3 text-primary; }
 .er-col-name { @apply min-w-0 truncate; }
 .er-col[data-pk] .er-col-name { @apply font-semibold; }
 .er-pii { @apply size-3 shrink-0 text-destructive; }
-.er-ref { @apply truncate text-[10px] text-chart-2 opacity-80; }
+.er-ref { @apply truncate text-[10px] text-muted-foreground; }
 .er-type { @apply ml-auto shrink-0 pl-2 text-[10px] text-muted-foreground; }
 .er-more { @apply px-3 py-1 text-[10px] text-muted-foreground; }
 .er-handle {
@@ -94,7 +96,7 @@
 
 /* sample popover */
 .er-pop { @apply w-[28rem] max-w-[90vw] gap-2 p-3; }
-.er-sample { @apply max-h-48 overflow-auto rounded-md border; }
+.er-sample { @apply max-h-48 overflow-auto rounded-sm border; }
 .er-sample table { @apply w-full border-collapse text-[11px]; font-family: var(--font-mono); }
 .er-sample th {
   @apply sticky top-0 border-b px-2 py-1 text-left font-medium text-muted-foreground;

@@ -1,8 +1,7 @@
 // Chart toolbar: type switcher, x / series pickers, y toggles, PNG export.
 import {
-  AreaChart as AreaIcon, BarChart3, Download, Gauge, LineChart as LineIcon, PieChart as PieIcon, ScatterChart as ScatterIcon,
-  Table2,
-} from 'lucide-react'
+  ChartBar, ChartLine, ChartLineUp, ChartPieSlice, ChartScatter, DownloadSimple, Gauge, Table,
+} from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -10,8 +9,8 @@ import type { ChartSpec, ChartType, QueryResult } from '@/lib/types'
 import { CHART_TYPES, columnKinds } from './chartModel'
 
 const ICONS: Record<ChartType, React.ReactNode> = {
-  bar: <BarChart3 />, line: <LineIcon />, area: <AreaIcon />, pie: <PieIcon />, scatter: <ScatterIcon />,
-  kpi: <Gauge />, table: <Table2 />,
+  bar: <ChartBar />, line: <ChartLine />, area: <ChartLineUp />, pie: <ChartPieSlice />, scatter: <ChartScatter />,
+  kpi: <Gauge />, table: <Table />,
 }
 const NONE = '__none'
 
@@ -79,7 +78,7 @@ export function ChartControls({ spec, result, onChange, onExport }: Props) {
       )}
       <span className="flex-1" />
       <Button variant="ghost" size="xs" onClick={onExport} disabled={spec.type === 'table'}>
-        <Download data-icon="inline-start" />PNG
+        <DownloadSimple data-icon="inline-start" />PNG
       </Button>
     </div>
   )

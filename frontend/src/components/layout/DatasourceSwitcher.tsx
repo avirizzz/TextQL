@@ -1,4 +1,4 @@
-import { Lock, PenLine } from 'lucide-react'
+import { Lock, PencilSimple } from '@phosphor-icons/react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import type { Datasource } from '@/lib/types'
@@ -8,7 +8,7 @@ export function KindBadge({ ds }: { ds: Datasource }) {
   const sandbox = ds.kind === 'sandbox'
   return (
     <Badge variant="outline" className="mono gap-1 px-1.5 text-[10px] font-normal">
-      {sandbox ? <PenLine className="size-3 text-success" /> : <Lock className="size-3 text-muted-foreground" />}
+      {sandbox ? <PencilSimple className="size-3 text-success" /> : <Lock className="size-3 text-muted-foreground" />}
       {sandbox ? 'writable' : 'read-only'}
     </Badge>
   )

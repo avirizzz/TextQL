@@ -1,6 +1,6 @@
 // Collapsible timeline of agent nodes: spinner while running, duration chip when ended.
 import { useState } from 'react'
-import { Check, ChevronRight, Loader2, Waypoints } from 'lucide-react'
+import { CaretRight, Check, GitBranch, SpinnerGap } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import type { NodeStep } from '../derive'
 import { fmtMs } from '../format'
@@ -15,8 +15,8 @@ export function AgentTrace({ nodes, live }: { nodes: NodeStep[]; live: boolean }
   return (
     <div className="run-trace">
       <button type="button" className="run-trace-head" aria-expanded={open} onClick={() => setManual(!open)}>
-        <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
-        <Waypoints className="size-3.5 text-primary" />
+        <CaretRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
+        <GitBranch className="size-3.5 text-primary" />
         <span className="eyebrow">Agent trace</span>
         <span className="run-trace-sum">{running ? running.label : `${nodes.length} steps`}</span>
         {!live && total > 0 && <span className="chip num">{fmtMs(total)}</span>}
@@ -27,7 +27,7 @@ export function AgentTrace({ nodes, live }: { nodes: NodeStep[]; live: boolean }
             <li key={`${n.node}-${n.at}`} className="run-trace-row" data-status={n.status}>
               <span className="run-trace-icon">
                 {n.status === 'running' ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerGap className="size-3.5 animate-spin" />
                 ) : (
                   <Check className="size-3.5" />
                 )}

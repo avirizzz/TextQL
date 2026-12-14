@@ -1,7 +1,7 @@
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { parseTs } from '@/lib/utils'
-import { Activity } from 'lucide-react'
+import { Pulse } from '@phosphor-icons/react'
 import type { MetricsSummary } from '@/lib/types'
 import { fmtMs } from './format'
 import { EmptyState } from './Page'
@@ -21,7 +21,7 @@ function tick(bucket: string, hours: number) {
 
 export function TimelineChart({ timeline, hours }: { timeline: MetricsSummary['timeline']; hours: number }) {
   if (!timeline.length) {
-    return <EmptyState icon={Activity} title="No runs in this window">Ask a question and the timeline fills in.</EmptyState>
+    return <EmptyState icon={Pulse} title="No runs in this window">Ask a question and the timeline fills in.</EmptyState>
   }
   return (
     <div className="panel p-4">

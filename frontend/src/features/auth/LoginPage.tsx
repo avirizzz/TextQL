@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { Loader2, LockKeyhole, ShieldCheck, Terminal } from 'lucide-react'
+import { Lock, ShieldCheck, SpinnerGap, TerminalWindow } from '@phosphor-icons/react'
 import { toast } from 'sonner'
-import { BackgroundBeams } from '@/components/fx/background-beams'
 import DecryptedText from '@/components/fx/DecryptedText'
 import ShinyText from '@/components/fx/ShinyText'
 import SpotlightCard from '@/components/fx/SpotlightCard'
@@ -57,21 +56,24 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <BackgroundBeams className="login-beams" />
-      <Spotlight />
+      <Spotlight
+        gradientFirst="radial-gradient(68.54% 68.72% at 55.02% 31.46%, hsla(353, 86%, 54%, .11) 0, hsla(353, 86%, 45%, .03) 50%, hsla(353, 86%, 40%, 0) 80%)"
+        gradientSecond="radial-gradient(50% 50% at 50% 50%, hsla(0, 0%, 100%, .05) 0, hsla(353, 86%, 54%, .02) 80%, transparent 100%)"
+        gradientThird="radial-gradient(50% 50% at 50% 50%, hsla(353, 86%, 54%, .05) 0, hsla(0, 0%, 100%, .01) 80%, transparent 100%)"
+      />
       <main className="login-content">
         <header className="login-hero">
           <LogoMark className="size-14" />
           <h1 className="login-title" aria-label="TextQL">
             <DecryptedText
               text="TextQL" animateOn="view" speed={60} maxIterations={14} sequential
-              className="accent-gradient-text" encryptedClassName="text-muted-foreground"
+              className="text-foreground" encryptedClassName="text-primary"
             />
           </h1>
           <ShinyText text="Ask your data. Get verified SQL." className="login-tagline" speed={4} />
         </header>
 
-        <SpotlightCard className="login-card" theme={theme} spotlightColor="rgb(34 211 238 / 18%)">
+        <SpotlightCard className="login-card" theme={theme} spotlightColor="rgb(239 35 60 / 16%)">
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <div className="field">
               <Label htmlFor="username">Username</Label>
@@ -84,14 +86,14 @@ export default function LoginPage() {
               {errors.password && <p id="password-err" className="field-err" role="alert">{errors.password}</p>}
             </div>
             <Button type="submit" size="lg" disabled={busy} className="accent-gradient-bg">
-              {busy ? <Loader2 className="animate-spin" /> : <Terminal />}
+              {busy ? <SpinnerGap className="animate-spin" /> : <TerminalWindow />}
               {busy ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
         </SpotlightCard>
 
         <p className="login-trust">
-          <LockKeyhole className="size-3.5" /> read-only by default
+          <Lock className="size-3.5" /> read-only by default
           <span aria-hidden="true">·</span>
           <ShieldCheck className="size-3.5" /> audited
           <span aria-hidden="true">·</span> sandboxed writes

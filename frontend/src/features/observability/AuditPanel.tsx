@@ -1,4 +1,4 @@
-import { RefreshCw, ScrollText, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { ArrowsClockwise, FileText, ShieldCheck, ShieldWarning } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -15,7 +15,7 @@ function VerifyBadge() {
   if (q.isLoading) return <Skeleton className="h-5 w-32" />
   if (q.isError) return <span className="chip" data-tone="warn">verify unavailable</span>
   const ok = q.data?.ok
-  const Icon = ok ? ShieldCheck : ShieldAlert
+  const Icon = ok ? ShieldCheck : ShieldWarning
   return (
     <span className="chip gap-1" data-tone={ok ? 'ok' : 'bad'} role="status">
       <Icon className="size-3" />
@@ -49,11 +49,11 @@ export function AuditPanel({ action, onAction }: Props) {
         <VerifyBadge />
         <Button variant="ghost" size="sm" className="ml-auto"
           onClick={() => void qc.invalidateQueries({ queryKey: ['audit'] }).then(() => qc.invalidateQueries({ queryKey: ['audit-verify'] }))}>
-          <RefreshCw /> Re-verify
+          <ArrowsClockwise /> Re-verify
         </Button>
       </div>
-      {q.isLoading ? <Skeleton className="h-64 rounded-xl" /> : !q.data?.length ? (
-        <EmptyState icon={ScrollText} title="No audit events">Nothing matches this filter.</EmptyState>
+      {q.isLoading ? <Skeleton className="h-64 rounded-sm" /> : !q.data?.length ? (
+        <EmptyState icon={FileText} title="No audit events">Nothing matches this filter.</EmptyState>
       ) : (
         <div className="data-table-wrap">
           <Table>

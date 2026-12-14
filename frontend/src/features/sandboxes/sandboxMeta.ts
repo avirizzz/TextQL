@@ -1,6 +1,6 @@
 import {
-  Boxes, ChartLine, Cpu, Database, FileText, GraduationCap, ShoppingCart, SquareDashed, type LucideIcon,
-} from 'lucide-react'
+  ChartLine, Cpu, Cube, Database, FileText, GraduationCap, ShoppingCart, Square, type Icon as PhosphorIcon,
+} from '@phosphor-icons/react'
 
 export const NAME_RE = /^[a-zA-Z0-9 -]{3,40}$/
 export const NAME_HINT = '3-40 characters: letters, numbers, spaces and hyphens.'
@@ -11,7 +11,7 @@ export function nameError(name: string): string | null {
   return NAME_RE.test(name) ? null : NAME_HINT
 }
 
-const ICONS: Record<string, LucideIcon> = {
+const ICONS: Record<string, PhosphorIcon> = {
   database: Database,
   school: GraduationCap,
   education: GraduationCap,
@@ -21,12 +21,12 @@ const ICONS: Record<string, LucideIcon> = {
   saas: ChartLine,
   cpu: Cpu,
   iot: Cpu,
-  inventory: Boxes,
+  inventory: Cube,
   file: FileText,
-  blank: SquareDashed,
+  blank: Square,
 }
 
-export function templateIcon(icon: string, id = ''): LucideIcon {
+export function templateIcon(icon: string, id = ''): PhosphorIcon {
   return ICONS[icon] ?? ICONS[id] ?? Database
 }
 

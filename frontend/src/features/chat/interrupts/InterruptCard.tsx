@@ -1,6 +1,6 @@
 // Human-in-the-loop cards: clarify, approve_query, approve_write. Resume goes through the chat store.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, CircleHelp, Send, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import { Check, PaperPlaneRight, Question, ShieldCheck, ShieldWarning, X } from '@phosphor-icons/react'
 import type { InterruptData, InterruptOption } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
@@ -34,7 +34,7 @@ function Clarify({ data }: { data: InterruptData }) {
   const send = (answer: string) => answer.trim() && void resume({ answer: answer.trim() })
   return (
     <div className="intr-card intr-clarify" role="group" aria-label="Clarification needed">
-      <div className="intr-head"><CircleHelp className="size-4" /><span className="eyebrow">Needs your input</span></div>
+      <div className="intr-head"><Question className="size-4" /><span className="eyebrow">Needs your input</span></div>
       <p className="intr-q">{data.question ?? data.message ?? 'Could you clarify?'}</p>
       {opts.length > 0 && (
         <div className="run-chips">
@@ -49,7 +49,7 @@ function Clarify({ data }: { data: InterruptData }) {
           onChange={(e) => setText(e.target.value)}
         />
         <button type="submit" className="sql-act sql-act-run" disabled={!text.trim()}>
-          <Send className="size-3.5" /> Answer
+          <PaperPlaneRight className="size-3.5" /> Answer
         </button>
       </form>
     </div>
@@ -96,7 +96,7 @@ function ApproveWrite({ data }: { data: InterruptData }) {
       aria-label="Approve write" onKeyDown={enterOnSelf(approve)}
     >
       <div className="intr-head">
-        <ShieldAlert className="size-4" /><span className="eyebrow">Write approval · sandbox</span>
+        <ShieldWarning className="size-4" /><span className="eyebrow">Write approval · sandbox</span>
         {danger && <span className="chip chip-danger">destructive</span>}
       </div>
       {danger && <p className="intr-warn">This will modify or remove data in your sandbox. Review before applying.</p>}

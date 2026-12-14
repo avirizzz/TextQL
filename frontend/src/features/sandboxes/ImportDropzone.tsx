@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { FileUp, Loader2, X } from 'lucide-react'
+import { FileArrowUp, SpinnerGap, X } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -48,18 +48,18 @@ export function ImportDropzone({ mutations }: { mutations: SandboxMutations }) {
         <input ref={input} type="file" hidden accept={IMPORT_ACCEPT} onChange={(e) => pick(e.target.files?.[0])} />
         {file ? (
           <div className="sbx-drop-file">
-            <FileUp className="size-5 text-primary" aria-hidden />
+            <FileArrowUp className="size-5 text-primary" aria-hidden />
             <span className="mono truncate text-xs">{file.name}</span>
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label="Sandbox name"
               aria-invalid={!!nameError(name)} className="max-w-56" />
             <Button onClick={submit} disabled={!!nameError(name) || importFile.isPending}>
-              {importFile.isPending && <Loader2 className="animate-spin" />} Import
+              {importFile.isPending && <SpinnerGap className="animate-spin" />} Import
             </Button>
             <Button variant="ghost" size="icon" onClick={reset} aria-label="Remove file"><X /></Button>
           </div>
         ) : (
           <button type="button" className="sbx-drop-idle" onClick={() => input.current?.click()}>
-            <FileUp className="size-6 text-primary" aria-hidden />
+            <FileArrowUp className="size-6 text-primary" aria-hidden />
             <span className="text-sm font-medium">Drop a file or click to browse</span>
             <span className="eyebrow">.sql .sqlite .csv .xlsx · up to {IMPORT_MAX_MB} MB</span>
           </button>

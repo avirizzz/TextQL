@@ -2,35 +2,35 @@
 
 /* shared bits */
 .chip {
-  @apply inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[10px] text-muted-foreground;
+  @apply inline-flex h-5 items-center gap-1 rounded-xs border px-1.5 text-[10px] text-muted-foreground;
   font-family: var(--font-mono);
   background: var(--muted);
   border-color: var(--border);
 }
-.chip-warn { color: var(--warning); border-color: rgb(251 191 36 / 30%); background: rgb(251 191 36 / 8%); }
-.chip-danger { color: var(--destructive); border-color: rgb(248 113 113 / 35%); background: rgb(248 113 113 / 10%); }
+.chip-warn { color: var(--warning); border-color: rgb(245 158 11 / 38%); background: rgb(245 158 11 / 8%); }
+.chip-danger { color: var(--destructive); border-color: rgb(255 59 78 / 45%); background: rgb(255 59 78 / 12%); }
 .run-section { @apply flex flex-col gap-1.5; }
 .run-section-head { @apply flex items-center gap-1.5; }
 .run-chips { @apply flex flex-wrap gap-1.5; }
 
 /* agent trace */
 .run-trace {
-  @apply overflow-hidden rounded-xl border;
-  background: color-mix(in oklab, var(--card) 70%, transparent);
+  @apply overflow-hidden rounded-sm border;
+  background: var(--card);
   border-color: var(--border);
 }
-.run-trace-head { @apply flex w-full items-center gap-2 px-3 py-2 text-left; }
-.run-trace-head:hover { background: rgb(255 255 255 / 3%); }
+.run-trace-head { @apply flex w-full items-center gap-2 px-3 py-2 text-left transition-colors; }
+.run-trace-head:hover { background: var(--accent); }
 .run-trace-sum { @apply min-w-0 flex-1 truncate text-xs text-muted-foreground; }
 .run-trace-list { @apply flex flex-col px-3 pb-2.5 pt-0.5; }
 .run-trace-row { @apply flex items-center gap-2.5 py-1 text-[13px]; }
 .run-trace-icon {
-  @apply relative grid size-5 shrink-0 place-items-center rounded-full;
+  @apply relative grid size-5 shrink-0 place-items-center rounded-xs;
   color: var(--success);
-  background: rgb(52 211 153 / 12%);
+  background: rgb(34 197 94 / 12%);
 }
-.run-trace-row[data-status="running"] .run-trace-icon { color: var(--brand-from); background: rgb(34 211 238 / 12%); }
-.run-trace-row[data-status="running"] .run-trace-label { @apply accent-gradient-text font-medium; }
+.run-trace-row[data-status="running"] .run-trace-icon { color: var(--primary); background: rgb(239 35 60 / 14%); }
+.run-trace-row[data-status="running"] .run-trace-label { color: var(--primary); font-weight: 500; }
 .run-trace-line {
   @apply absolute left-1/2 top-full h-3 w-px -translate-x-1/2;
   background: var(--border);
@@ -46,65 +46,82 @@
 
 /* chips */
 .table-chip {
-  @apply inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-[11px] transition-all;
-  color: var(--brand-from);
-  border-color: rgb(34 211 238 / 25%);
-  background: rgb(34 211 238 / 6%);
+  @apply inline-flex h-6 items-center gap-1.5 rounded-xs border px-2 text-[11px] transition-all;
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--card);
 }
-.table-chip:hover { background: rgb(34 211 238 / 14%); box-shadow: 0 0 16px -4px rgb(34 211 238 / 50%); }
+.table-chip:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 2px 2px 0 0 var(--primary);
+}
 .table-chip-score { @apply text-[9px] opacity-60; }
 .source-chip {
-  @apply inline-flex h-5 items-center gap-1 rounded-full border px-2 text-[10px] text-muted-foreground;
+  @apply inline-flex h-5 items-center gap-1 rounded-xs border px-2 text-[10px] text-muted-foreground;
   border-color: var(--border);
 }
 .follow-chip {
-  @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-all disabled:opacity-50;
-  border-color: rgb(167 139 250 / 30%);
-  background: rgb(167 139 250 / 6%);
+  @apply inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs transition-all disabled:opacity-50;
+  border-color: var(--border);
+  background: var(--card);
 }
-.follow-chip svg { color: var(--brand-to); }
-.follow-chip:not(:disabled):hover { background: rgb(167 139 250 / 15%); transform: translateY(-1px); }
+.follow-chip svg { color: var(--primary); }
+.follow-chip:not(:disabled):hover {
+  border-color: var(--foreground);
+  box-shadow: 2px 2px 0 0 var(--primary);
+  transform: translate(-1px, -1px);
+}
 
 /* sql card */
 .sql-card {
-  @apply overflow-hidden rounded-xl border;
-  background: color-mix(in oklab, var(--card) 70%, transparent);
+  @apply overflow-hidden rounded-sm border;
+  background: var(--card);
   border-color: var(--border);
 }
-.sql-card[data-final="true"] { border-color: rgb(34 211 238 / 28%); }
-.sql-card-failed { border-color: rgb(248 113 113 / 35%) !important; }
-.sql-card-head { @apply flex w-full items-center gap-2 px-3 py-2 text-left; }
-.sql-card-head:hover { background: rgb(255 255 255 / 3%); }
+.sql-card[data-final="true"] {
+  border-color: var(--brutal-border);
+  box-shadow: var(--shadow-card);
+}
+.sql-card-failed { border-color: rgb(255 59 78 / 50%) !important; }
+.sql-card-head { @apply flex w-full items-center gap-2 px-3 py-2 text-left transition-colors; }
+.sql-card-head:hover { background: var(--accent); }
 .sql-conf { @apply ml-auto inline-flex items-center gap-1.5 text-[10px] text-muted-foreground; }
-.sql-conf-bar { @apply h-1 w-14 overflow-hidden rounded-full; background: var(--muted); }
-.sql-conf-bar i { @apply block h-full rounded-full; background: var(--brand-gradient); }
+.sql-conf-bar { @apply h-1 w-14 overflow-hidden rounded-none; background: var(--muted); }
+.sql-conf-bar i { @apply block h-full; background: var(--primary); }
 .sql-assumptions {
   @apply flex list-disc flex-col gap-0.5 px-3 pb-2 pl-7 text-xs text-muted-foreground;
 }
 .sql-explain { @apply px-3 pb-2 text-xs text-muted-foreground; }
 .sql-actions { @apply flex flex-wrap items-center gap-1.5 border-t px-2.5 py-2; }
-.sql-card .code-block-body { @apply rounded-none border-y; border-color: rgb(255 255 255 / 7%); }
+.sql-card .code-block-body { @apply rounded-none border-y; border-color: rgb(255 255 255 / 12%); }
 .sql-act {
-  @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors disabled:opacity-50;
+  @apply inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-muted-foreground transition-all disabled:opacity-50;
 }
 .sql-act:hover:not(:disabled) { @apply bg-accent text-foreground; }
-.sql-act-text { @apply border; border-color: var(--border); }
+.sql-act-text { @apply border; border-color: var(--border); background: var(--card); }
 .sql-act-run {
-  @apply accent-gradient-bg border-0;
+  @apply accent-gradient-bg;
+  box-shadow: 2px 2px 0 0 var(--brutal-shadow-color);
 }
-.sql-act-run:hover:not(:disabled) { box-shadow: 0 0 18px -2px rgb(34 211 238 / 55%); color: #04080c; background: var(--brand-gradient); }
-.sql-act-danger { background: var(--destructive) !important; color: #1a0606 !important; }
-.sql-act-danger:hover { box-shadow: 0 0 18px -2px rgb(248 113 113 / 60%) !important; }
+.sql-act-run:hover:not(:disabled) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 0 var(--brutal-shadow-color);
+}
+.sql-act-danger { background: var(--destructive) !important; border-color: var(--destructive) !important; color: #ffffff !important; }
+.sql-act-danger:hover { box-shadow: 3px 3px 0 0 var(--brutal-shadow-color) !important; }
 
 /* validation */
 .valid { @apply flex flex-wrap items-center gap-1.5; }
 .valid-badge {
-  @apply inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium;
+  @apply inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-[10px] font-medium;
   color: var(--success);
-  background: rgb(52 211 153 / 10%);
+  background: rgb(34 197 94 / 12%);
 }
-.valid[data-ok="false"] .valid-badge { color: var(--destructive); background: rgb(248 113 113 / 10%); }
-.valid .valid-warn { color: var(--warning); background: rgb(251 191 36 / 10%); }
+.valid[data-ok="false"] .valid-badge { color: var(--destructive); background: rgb(255 59 78 / 12%); }
+.valid .valid-warn { color: var(--warning); background: rgb(245 158 11 / 12%); }
 .valid-errors { @apply flex w-full list-disc flex-col gap-0.5 pl-4 text-xs; color: var(--destructive); }
 
 /* result preview */
@@ -116,47 +133,50 @@
   @apply sticky top-0 whitespace-nowrap border-b px-2 py-1 text-left text-[10px] font-medium uppercase tracking-wider text-muted-foreground;
   background: var(--card);
 }
-.result-table td { @apply max-w-[220px] truncate whitespace-nowrap border-b px-2 py-1; border-color: rgb(255 255 255 / 5%); }
-.result-table td[data-num="true"] { @apply text-right tabular-nums; color: var(--brand-from); }
+.result-table td { @apply max-w-[220px] truncate whitespace-nowrap border-b px-2 py-1; border-color: var(--border); }
+.result-table td[data-num="true"] { @apply text-right tabular-nums font-medium; color: var(--foreground); }
 .result-table td[data-null="true"] { @apply italic text-muted-foreground; }
 .result-more { @apply px-3 pb-2 text-[10px] text-muted-foreground; }
 .chart-hint {
-  @apply flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors;
-  border-color: rgb(167 139 250 / 28%);
-  background: rgb(167 139 250 / 6%);
+  @apply flex items-center gap-2 rounded-sm border px-3 py-2 text-left text-xs transition-all;
+  border-color: var(--border);
+  background: var(--card);
 }
-.chart-hint:hover { background: rgb(167 139 250 / 13%); }
+.chart-hint:hover {
+  border-color: var(--foreground);
+  box-shadow: 2px 2px 0 0 var(--primary);
+}
 
 /* shell */
-.shell-block { @apply overflow-hidden rounded-lg border; background: #05070b; border-color: rgb(255 255 255 / 9%); }
-.shell-bar { @apply flex items-center gap-1 border-b px-2.5 py-1.5; border-color: rgb(255 255 255 / 7%); }
-.shell-bar span { @apply size-2 rounded-full; background: rgb(255 255 255 / 14%); }
-.shell-bar span:nth-child(1) { background: #f87171; }
-.shell-bar span:nth-child(2) { background: #fbbf24; }
-.shell-bar span:nth-child(3) { background: #34d399; }
+.shell-block { @apply overflow-hidden rounded-sm border; background: #060607; border-color: rgb(255 255 255 / 15%); }
+.shell-bar { @apply flex items-center gap-1 border-b px-2.5 py-1.5; border-color: rgb(255 255 255 / 12%); background: #0d0d10; }
+.shell-bar span { @apply size-2 rounded-full; background: rgb(255 255 255 / 20%); }
+.shell-bar span:nth-child(1) { background: #ef233c; }
+.shell-bar span:nth-child(2) { background: #71717a; }
+.shell-bar span:nth-child(3) { background: #f4f4f5; }
 .shell-bar em { @apply ml-2 not-italic; }
-.shell-body { @apply max-h-48 overflow-auto whitespace-pre-wrap break-words px-3 py-2 text-xs leading-relaxed; font-family: var(--font-mono); color: #c9d1e0; }
-.shell-prompt { color: var(--brand-from); }
+.shell-body { @apply max-h-48 overflow-auto whitespace-pre-wrap break-words px-3 py-2 text-xs leading-relaxed; font-family: var(--font-mono); color: #e4e4e7; }
+.shell-prompt { color: var(--primary); }
 .shell-block[data-ok="false"] .shell-body { color: var(--destructive); }
 
 /* answer meta */
 .ans-meta { @apply flex flex-col gap-2.5; }
 .ans-conf { @apply flex items-center gap-2 text-xs; }
-.ans-conf-bar { @apply h-1.5 w-28 overflow-hidden rounded-full; background: var(--muted); }
-.ans-conf-bar i { @apply block h-full rounded-full transition-all; background: var(--success); }
+.ans-conf-bar { @apply h-1.5 w-28 overflow-hidden rounded-none; background: var(--muted); }
+.ans-conf-bar i { @apply block h-full transition-all; background: var(--success); }
 .ans-conf[data-tone="mid"] .ans-conf-bar i { background: var(--warning); }
 .ans-conf[data-tone="low"] .ans-conf-bar i { background: var(--destructive); }
 .ans-caveats {
-  @apply flex gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed;
+  @apply flex gap-2 rounded-sm border px-3 py-2 text-xs leading-relaxed;
   color: var(--warning);
-  background: rgb(251 191 36 / 7%);
-  border-color: rgb(251 191 36 / 25%);
+  background: rgb(245 158 11 / 8%);
+  border-color: rgb(245 158 11 / 32%);
 }
 .ans-caveats ul { @apply flex flex-col gap-0.5; color: var(--foreground); }
 .ans-follow { @apply flex flex-col gap-1.5; }
 
 /* usage + feedback */
-.usage { @apply flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md text-[11px] text-muted-foreground outline-none; font-family: var(--font-mono); }
+.usage { @apply flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm text-[11px] text-muted-foreground outline-none; font-family: var(--font-mono); }
 .usage span { @apply inline-flex items-center gap-1; }
 .usage b { @apply font-medium text-foreground; }
 .usage-card { @apply w-80 gap-1.5 text-xs; }
@@ -164,25 +184,25 @@
 .usage-call span:nth-child(2) { @apply max-w-24 truncate; }
 .usage-total { @apply border-t pt-1.5 text-[11px] text-muted-foreground; }
 .feedback { @apply flex items-center gap-0.5; }
-.feedback-btn { @apply grid size-7 place-items-center rounded-md text-muted-foreground transition-colors; }
+.feedback-btn { @apply grid size-7 place-items-center rounded-sm text-muted-foreground transition-colors; }
 .feedback-btn:hover { @apply bg-accent text-foreground; }
-.feedback-btn.is-up { color: var(--success); background: rgb(52 211 153 / 12%); }
-.feedback-btn.is-down { color: var(--destructive); background: rgb(248 113 113 / 12%); }
+.feedback-btn.is-up { color: var(--success); background: rgb(34 197 94 / 12%); }
+.feedback-btn.is-down { color: var(--destructive); background: rgb(255 59 78 / 12%); }
 .feedback-pop { @apply gap-2; }
 .feedback-text {
-  @apply w-full resize-none rounded-md border bg-transparent px-2 py-1.5 text-xs outline-none;
+  @apply w-full resize-none rounded-sm border bg-transparent px-2 py-1.5 text-xs outline-none;
   border-color: var(--input);
 }
 .feedback-text:focus { border-color: var(--ring); }
 
 /* errors */
 .err-card {
-  @apply flex items-start gap-2.5 rounded-xl border p-3 text-sm;
+  @apply flex items-start gap-2.5 rounded-sm border p-3 text-sm;
   color: var(--destructive);
-  background: rgb(248 113 113 / 6%);
-  border-color: rgb(248 113 113 / 30%);
+  background: rgb(255 59 78 / 8%);
+  border-color: rgb(255 59 78 / 40%);
 }
-.err-card.err-manual { color: var(--warning); background: rgb(251 191 36 / 6%); border-color: rgb(251 191 36 / 30%); }
+.err-card.err-manual { color: var(--warning); background: rgb(245 158 11 / 8%); border-color: rgb(245 158 11 / 38%); }
 .err-title { @apply text-[13px] font-semibold; }
 .err-msg { @apply mt-0.5 text-xs leading-relaxed; color: var(--foreground); }
 .err-sugg { @apply mt-1 flex list-disc flex-col gap-0.5 pl-4 text-xs; color: var(--muted-foreground); }

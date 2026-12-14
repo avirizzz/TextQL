@@ -1,7 +1,7 @@
 // Results tab: history pills, grid, empty / error / write states.
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { CircleAlert, DatabaseZap, PencilLine, Table2 } from 'lucide-react'
+import { Database, NotePencil, Table, WarningCircle } from '@phosphor-icons/react'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { ResultsFooter } from './ResultsFooter'
 import { ResultsTable } from './ResultsTable'
@@ -44,7 +44,7 @@ export function ResultsPanel() {
       )}
       {error && (
         <div className="rt-error" role="alert">
-          <CircleAlert />
+          <WarningCircle />
           <div>
             <b>Query failed</b>
             <pre className="mono">{error}</pre>
@@ -54,7 +54,7 @@ export function ResultsPanel() {
       )}
       {write && (
         <div className="rt-write">
-          <PencilLine />
+          <NotePencil />
           <span><b className="num">{write.rows_affected}</b> rows affected across <b className="num">{write.statements}</b> statement(s)</span>
           <span className="num text-muted-foreground">{write.elapsed_ms.toFixed(1)} ms</span>
         </div>
@@ -66,7 +66,7 @@ export function ResultsPanel() {
             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           >
             {result.rows.length === 0 ? (
-              <Empty icon={<Table2 />} title="Query returned no rows" hint={`${result.columns.length} columns · ${result.elapsed_ms.toFixed(1)} ms`} />
+              <Empty icon={<Table />} title="Query returned no rows" hint={`${result.columns.length} columns · ${result.elapsed_ms.toFixed(1)} ms`} />
             ) : (
               <ResultsTable result={result} page={cur} pageSize={pageSize} />
             )}
@@ -76,7 +76,7 @@ export function ResultsPanel() {
             />
           </motion.div>
         ) : (
-          !error && !write && <Empty icon={<DatabaseZap />} title="No results yet" hint="Run a query in the SQL tab or ask the agent." />
+          !error && !write && <Empty icon={<Database />} title="No results yet" hint="Run a query in the SQL tab or ask the agent." />
         )}
       </AnimatePresence>
     </div>

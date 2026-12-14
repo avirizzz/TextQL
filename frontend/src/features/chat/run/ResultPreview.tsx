@@ -1,5 +1,5 @@
 // Mini result table (first 5 rows) + shortcuts to the workbench result / chart tabs.
-import { BarChart3, ExternalLink, Table2 } from 'lucide-react'
+import { ArrowSquareOut, ChartBar, Table } from '@phosphor-icons/react'
 import type { Cell, ChartSpec, ResultData } from '@/lib/types'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { fmtMs } from '../format'
@@ -9,22 +9,25 @@ const show = (c: Cell) => (c == null ? 'NULL' : typeof c === 'number' ? c.toLoca
 export function ResultPreview({ r }: { r: ResultData }) {
   const ws = useWorkspaceStore.getState
   const rows = r.rows.slice(0, 5)
-  const open = () => {
+  const open = (tab: 'results' | 'chart') => {
     ws().setLastResult({
       columns: r.columns, rows: r.rows, row_count: r.row_count, truncated: r.truncated, elapsed_ms: r.elapsed_ms,
     })
-    ws().setWorkbenchTab('results')
+    ws().setWorkbenchTab(tab)
   }
   return (
     <div className="result-prev">
       <div className="result-prev-head">
-        <Table2 className="size-3.5 text-primary" />
+        <Table className="size-3.5 text-primary" />
         <span className="eyebrow">Result</span>
         <span className="chip num">{r.row_count.toLocaleString()} rows{r.truncated ? '+' : ''}</span>
         <span className="chip num">{fmtMs(r.elapsed_ms)}</span>
         <span className="grow" />
-        <button type="button" className="sql-act sql-act-text" onClick={open}>
-          Open results <ExternalLink className="size-3" />
+        <button type="button" className="sql-act sql-act-text" onClick={() => open('chart')}>
+          <ChartBar className="size-3" /> Chart
+        </button>
+        <button type="button" className="sql-act sql-act-text" onClick={() => open('results')}>
+          Results <ArrowSquareOut className="size-3" />
         </button>
       </div>
       {r.columns.length > 0 && (
@@ -53,10 +56,10 @@ export function ResultPreview({ r }: { r: ResultData }) {
 export function ChartHint({ spec }: { spec: ChartSpec }) {
   return (
     <button type="button" className="chart-hint" onClick={() => useWorkspaceStore.getState().setWorkbenchTab('chart')}>
-      <BarChart3 className="size-4 text-primary" />
+      <ChartBar className="size-4 text-primary" />
       <span>{spec.title || `${spec.type} chart`}</span>
       <span className="chip">{spec.type}</span>
-      <ExternalLink className="ml-auto size-3 text-muted-foreground" />
+      <ArrowSquareOut className="ml-auto size-3 text-muted-foreground" />
     </button>
   )
 }

@@ -7,15 +7,16 @@
   @apply mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6;
 }
 .page-header {
-  @apply flex flex-wrap items-end justify-between gap-4;
+  @apply flex flex-wrap items-end justify-between gap-4 border-b pb-5;
 }
 .page-icon {
-  @apply grid size-11 shrink-0 place-items-center rounded-xl text-primary;
-  background: rgb(34 211 238 / 10%);
-  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 25%), 0 0 24px -6px rgb(34 211 238 / 40%);
+  @apply grid size-11 shrink-0 place-items-center rounded-sm border text-primary;
+  background: rgb(239 35 60 / 10%);
+  border-color: var(--primary);
+  box-shadow: 2px 2px 0 0 var(--primary);
 }
 .page-title {
-  @apply text-2xl font-semibold tracking-tight sm:text-3xl;
+  @apply text-2xl font-bold tracking-tight sm:text-3xl;
 }
 .page-lede {
   @apply mt-1 max-w-2xl text-sm text-muted-foreground;
@@ -33,12 +34,8 @@
   @apply grid grid-cols-2 gap-3 md:grid-cols-4;
 }
 .stat-tile {
-  @apply panel relative flex min-w-0 flex-col gap-1.5 overflow-hidden p-4;
-}
-.stat-tile::after {
-  content: "";
-  @apply pointer-events-none absolute -right-8 -top-8 size-24 rounded-full opacity-20 blur-2xl;
-  background: var(--brand-gradient);
+  @apply panel relative flex min-w-0 flex-col gap-1.5 overflow-hidden border-t-2 p-4;
+  border-top-color: var(--primary);
 }
 .stat-label {
   @apply eyebrow flex items-center gap-1.5;
@@ -62,37 +59,38 @@
   @apply panel flex flex-col items-center justify-center gap-2 px-6 py-12 text-center;
 }
 .empty-icon {
-  @apply grid size-12 place-items-center rounded-full text-primary;
-  background: rgb(34 211 238 / 8%);
-  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 20%);
+  @apply grid size-12 place-items-center rounded-sm border text-primary;
+  background: rgb(239 35 60 / 10%);
+  border-color: var(--primary);
+  box-shadow: 2px 2px 0 0 var(--primary);
 }
 .chip {
-  @apply num inline-flex h-5 items-center rounded-full border px-2 text-[11px] text-muted-foreground;
+  @apply num inline-flex h-5 items-center rounded-xs border px-2 text-[11px] text-muted-foreground;
 }
 .chip[data-tone="ok"] {
   color: var(--success);
-  border-color: color-mix(in oklab, var(--success) 40%, transparent);
-  background: color-mix(in oklab, var(--success) 10%, transparent);
+  border-color: rgb(34 197 94 / 40%);
+  background: rgb(34 197 94 / 10%);
 }
 .chip[data-tone="bad"] {
   color: var(--destructive);
-  border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
-  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  border-color: rgb(255 59 78 / 45%);
+  background: rgb(255 59 78 / 12%);
 }
 .chip[data-tone="warn"] {
   color: var(--warning);
-  border-color: color-mix(in oklab, var(--warning) 40%, transparent);
-  background: color-mix(in oklab, var(--warning) 10%, transparent);
+  border-color: rgb(245 158 11 / 40%);
+  background: rgb(245 158 11 / 10%);
 }
 .chip[data-tone="info"] {
   color: var(--primary);
-  border-color: color-mix(in oklab, var(--primary) 40%, transparent);
-  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  border-color: rgb(239 35 60 / 40%);
+  background: rgb(239 35 60 / 10%);
 }
 .data-table-wrap {
   @apply panel overflow-x-auto p-1;
 }
 .code-block {
-  @apply mono max-h-56 overflow-auto rounded-md border p-3 text-xs leading-relaxed whitespace-pre-wrap;
-  background: color-mix(in oklab, var(--background) 70%, transparent);
+  @apply mono max-h-56 overflow-auto rounded-sm border p-3 text-xs leading-relaxed whitespace-pre-wrap;
+  background: var(--background);
 }

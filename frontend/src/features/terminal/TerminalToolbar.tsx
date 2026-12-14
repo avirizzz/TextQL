@@ -1,4 +1,4 @@
-import { Copy, Database, Eraser, Minus, Plus, RefreshCw } from 'lucide-react'
+import { ArrowsClockwise, Copy, Database, Eraser, Minus, Plus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import type { Datasource } from '@/lib/types'
 import type { SocketStatus } from './shellSocket'
@@ -48,7 +48,7 @@ export function TerminalToolbar({ status, datasource, fontSize, onReconnect, onC
         <Eraser />
       </Button>
       <Button variant="ghost" size="icon-xs" onClick={onReconnect} aria-label="Reconnect" title="Reconnect">
-        <RefreshCw />
+        <ArrowsClockwise />
       </Button>
     </div>
   )

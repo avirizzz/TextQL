@@ -1,5 +1,5 @@
 // Results footer: counts, timing, truncated badge, pagination and exports.
-import { Check, ChevronLeft, ChevronRight, Clipboard, Download, FileJson, Scissors, Timer } from 'lucide-react'
+import { CaretLeft, CaretRight, Check, ClipboardText, DownloadSimple, FileCode, Scissors, Timer } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,26 +41,26 @@ export function ResultsFooter({ result, page, pageSize, onPage, onPageSize }: Pr
         <SelectContent>{PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>)}</SelectContent>
       </Select>
       <Button variant="ghost" size="icon-xs" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page">
-        <ChevronLeft />
+        <CaretLeft />
       </Button>
       <span className="num rt-range">{from}–{to} of {total}</span>
       <Button variant="ghost" size="icon-xs" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Next page">
-        <ChevronRight />
+        <CaretRight />
       </Button>
       <span className="wb-sep" />
       <Button variant="ghost" size="xs" onClick={copy}>
-        {copied ? <Check data-icon="inline-start" /> : <Clipboard data-icon="inline-start" />}Copy
+        {copied ? <Check data-icon="inline-start" /> : <ClipboardText data-icon="inline-start" />}Copy
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="xs"><Download data-icon="inline-start" />Export</Button>
+          <Button variant="ghost" size="xs"><DownloadSimple data-icon="inline-start" />Export</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top">
           <DropdownMenuItem onSelect={() => download('result.csv', toCsv(result), 'text/csv')}>
-            <Download />CSV
+            <DownloadSimple />CSV
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => download('result.json', toJson(result), 'application/json')}>
-            <FileJson />JSON
+            <FileCode />JSON
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

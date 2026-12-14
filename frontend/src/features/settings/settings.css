@@ -1,5 +1,28 @@
 @reference "@/index.css";
 
+.set-shell {
+  @apply flex h-full min-h-0 flex-col overflow-hidden;
+}
+.set-subnav {
+  @apply flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2 sm:px-6;
+  background: var(--card);
+}
+.set-subnav-links {
+  @apply flex flex-wrap items-center gap-1;
+}
+.set-subnav-link {
+  @apply inline-flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors;
+}
+.set-subnav-link:hover {
+  @apply bg-accent text-foreground;
+}
+.set-subnav-link.active {
+  @apply border-border bg-background text-foreground;
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+.set-body {
+  @apply min-h-0 flex-1 overflow-hidden;
+}
 .set-layout {
   @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
 }
@@ -19,7 +42,7 @@
   color: var(--warning);
 }
 .set-switch {
-  @apply flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5;
+  @apply flex items-center justify-between gap-4 rounded-sm border px-3 py-2.5;
 }
 .set-dl {
   @apply flex flex-col gap-2;
@@ -31,7 +54,7 @@
   @apply eyebrow;
 }
 .set-facts {
-  @apply flex flex-col divide-y rounded-lg border;
+  @apply flex flex-col divide-y rounded-sm border;
 }
 .set-fact {
   @apply flex items-center gap-3 px-3 py-2.5;

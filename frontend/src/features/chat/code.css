@@ -1,27 +1,27 @@
 @reference "@/index.css";
 
 .code-block {
-  @apply overflow-hidden rounded-lg border;
-  background: #090c12;
-  border-color: rgb(255 255 255 / 9%);
+  @apply overflow-hidden rounded-sm border;
+  background: #060607;
+  border-color: rgb(255 255 255 / 15%);
 }
 .code-block-bar {
   @apply flex items-center justify-between border-b px-3 py-1;
-  border-color: rgb(255 255 255 / 7%);
-  background: rgb(255 255 255 / 3%);
+  border-color: rgb(255 255 255 / 12%);
+  background: #0d0d10;
 }
 .code-block-body {
   @apply overflow-x-auto px-3 py-2.5 text-[12.5px] leading-relaxed;
   font-family: var(--font-mono);
-  background: #090c12;
-  color: #d7dbe6;
+  background: #060607;
+  color: #e4e4e7;
 }
 .code-block-body pre,
 .code-block-body code {
   font-family: var(--font-mono) !important;
 }
 .code-copy {
-  @apply grid size-6 place-items-center rounded text-muted-foreground transition-colors;
+  @apply grid size-6 place-items-center rounded-xs text-muted-foreground transition-colors;
 }
 .code-copy:hover {
   @apply bg-accent text-foreground;

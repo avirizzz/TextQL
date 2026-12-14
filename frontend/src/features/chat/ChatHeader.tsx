@@ -1,7 +1,8 @@
-// Panel header: inline-rename thread title, datasource badge (read-only / sandbox), LLM vs manual-mode pill.
+// Panel header: inline-rename thread title, link to DB Workspace, concise agent status.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Box, Cpu, Database, Lock, Pencil, TerminalSquare } from 'lucide-react'
+import { Link } from 'react-router'
+import { Cpu, Cube, Database, Lock, PencilSimple, TerminalWindow } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/http'
@@ -45,7 +46,7 @@ function Title() {
       onClick={() => { setDraft(title); setEditing(true) }}
     >
       <span className="truncate">{title}</span>
-      {tid && <Pencil className="chat-title-pen size-3" />}
+      {tid && <PencilSimple className="chat-title-pen size-3" />}
     </button>
   )
 }
@@ -62,19 +63,19 @@ export function ChatHeader() {
       <Title />
       <span className="grow" />
       {ds && (
-        <span className={cn('pill', sandbox ? 'pill-violet' : 'pill-cyan')} title={ds.description || ds.name}>
-          {sandbox ? <Box className="size-3" /> : <Database className="size-3" />}
+        <Link to="/workspace" className={cn('pill hover:border-foreground/50', sandbox ? 'pill-violet' : 'pill-cyan')} title="Inspect database workspace">
+          {sandbox ? <Cube className="size-3" /> : <Database className="size-3" />}
           <span className="truncate">{ds.name}</span>
-          {sandbox ? <span className="pill-tag">sandbox</span> : <><Lock className="size-3" /><span className="pill-tag">read-only</span></>}
-        </span>
+          {sandbox ? <span className="pill-tag">sandbox</span> : <Lock className="size-3" />}
+        </Link>
       )}
       {health.data && (
         <span
           className={cn('pill', llm ? 'pill-ok' : 'pill-warn')}
           title={llm ? 'LLM connected' : 'No LLM: suggestions only. Write SQL in the editor.'}
         >
-          {llm ? <Cpu className="size-3" /> : <TerminalSquare className="size-3" />}
-          {llm ? 'LLM' : 'Manual mode'}
+          {llm ? <Cpu className="size-3" /> : <TerminalWindow className="size-3" />}
+          {llm ? 'AI' : 'Manual'}
         </span>
       )}
     </header>

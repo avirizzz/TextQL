@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { ChatCircleText, DotsThree, PencilSimple, Trash } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -58,7 +58,7 @@ function ThreadRow({ thread, onDelete }: { thread: Thread; onDelete: (t: Thread)
           aria-current={active ? 'true' : undefined}
           onClick={() => openThread(thread.id).catch((e) => toast.error(errorMessage(e)))}
         >
-          <MessageSquare className="size-3.5 shrink-0 opacity-60" />
+          <ChatCircleText className="size-3.5 shrink-0 opacity-60" />
           <span className="min-w-0 flex-1 truncate text-left text-[13px]">{thread.title || 'Untitled'}</span>
           <span className="mono shrink-0 text-[10px] text-muted-foreground">{timeAgo(thread.updated_at)}</span>
         </button>
@@ -66,11 +66,11 @@ function ThreadRow({ thread, onDelete }: { thread: Thread; onDelete: (t: Thread)
       {!editing && (
         <DropdownMenu>
           <DropdownMenuTrigger className="thread-more" aria-label={`Actions for ${thread.title}`}>
-            <MoreHorizontal className="size-4" />
+            <DotsThree className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil /> Rename</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => onDelete(thread)}><Trash2 /> Delete</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEditing(true)}><PencilSimple /> Rename</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => onDelete(thread)}><Trash /> Delete</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}

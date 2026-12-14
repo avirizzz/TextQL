@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { SpinnerGap } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -54,7 +54,7 @@ export function CreateUserDialog({ tables, tablesLoading, mutations, onClose }: 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={!valid || create.isPending}>
-              {create.isPending && <Loader2 className="animate-spin" />} Create user
+              {create.isPending && <SpinnerGap className="animate-spin" />} Create user
             </Button>
           </DialogFooter>
         </form>

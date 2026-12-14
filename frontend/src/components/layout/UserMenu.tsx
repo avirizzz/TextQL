@@ -1,4 +1,4 @@
-import { LogOut, Moon, Sun } from 'lucide-react'
+import { Moon, SignOut, Sun } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -16,8 +16,8 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="user-menu-trigger" aria-label="User menu">
-        <Avatar className="size-7">
-          <AvatarFallback className="accent-gradient-bg text-xs font-semibold text-[#04080c]">
+        <Avatar className="size-7 rounded-sm">
+          <AvatarFallback className="accent-gradient-bg rounded-sm text-xs font-semibold text-primary-foreground">
             {user.username.slice(0, 2).toUpperCase()}
           </AvatarFallback>
         </Avatar>
@@ -32,7 +32,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         <DropdownMenuLabel className="mono text-xs">{user.username} · {user.role}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={toggleTheme}>
-          {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? 'White theme' : 'Dark theme'}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={async () => {
@@ -40,7 +40,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             navigate('/login')
           }}
         >
-          <LogOut /> Log out
+          <SignOut /> Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

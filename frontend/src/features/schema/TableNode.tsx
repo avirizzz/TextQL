@@ -1,7 +1,7 @@
 // ER table node: header (name, row count, sample popover) and a column list with key/link/pii markers.
 import { memo } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
-import { KeyRound, Link2, ShieldAlert, Table2 } from 'lucide-react'
+import { Key, LinkSimple, ShieldWarning, Table } from '@phosphor-icons/react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { MAX_COLS } from './schemaLayout'
@@ -21,7 +21,7 @@ function TableNodeImpl({ data, selected }: NodeProps<TableFlowNode>) {
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <button className="er-head" type="button">
-                <Table2 className="er-head-ico" />
+                <Table className="er-head-ico" />
                 <span className="er-name mono">{table.name}</span>
                 {table.row_count != null && <span className="er-rows num">{fmt(table.row_count)}</span>}
               </button>
@@ -43,10 +43,10 @@ function TableNodeImpl({ data, selected }: NodeProps<TableFlowNode>) {
             <li key={c.name} className="er-col" data-hi={hiCols.includes(c.name) || undefined} data-pk={c.primary_key || undefined}>
               <Handle id={`${c.name}-t`} type="target" position={Position.Left} className="er-handle" isConnectable={false} />
               <span className="er-col-ico">
-                {c.primary_key ? <KeyRound className="er-pk" /> : fk ? <Link2 className="er-fk" /> : null}
+                {c.primary_key ? <Key className="er-pk" /> : fk ? <LinkSimple className="er-fk" /> : null}
               </span>
               <span className="er-col-name mono" title={c.description || undefined}>{c.name}</span>
-              {c.pii && <ShieldAlert className="er-pii" aria-label="PII" />}
+              {c.pii && <ShieldWarning className="er-pii" aria-label="PII" />}
               {fk && <span className="er-ref mono" title={`→ ${fk.ref_table}.${fk.ref_column}`}>→ {fk.ref_table}</span>}
               <span className="er-type mono">{c.type.toLowerCase()}{c.nullable ? '' : '*'}</span>
               <Handle id={`${c.name}-s`} type="source" position={Position.Right} className="er-handle" isConnectable={false} />

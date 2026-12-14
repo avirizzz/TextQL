@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { SpinnerGap } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -54,7 +54,7 @@ export function CloneDialog({ open, onOpenChange, mutations }: Props) {
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={!valid || clone.isPending}>
-              {clone.isPending && <Loader2 className="animate-spin" />} Clone
+              {clone.isPending && <SpinnerGap className="animate-spin" />} Clone
             </Button>
           </DialogFooter>
         </form>

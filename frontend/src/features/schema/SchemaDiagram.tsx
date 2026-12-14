@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { toPng } from 'html-to-image'
-import { Network, TriangleAlert } from 'lucide-react'
+import { TreeStructure, Warning } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessage } from '@/lib/http'
@@ -39,16 +39,16 @@ export function SchemaDiagram() {
 
   const exportPng = () => {
     if (!ref.current) return
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim() || '#07080b'
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim() || '#fafafa'
     toPng(ref.current, { pixelRatio: 2, backgroundColor: bg, filter: SKIP })
       .then((url) => downloadDataUrl(`schema-${dsId}.png`, url))
       .catch(() => toast.error('Could not export diagram'))
   }
 
-  if (!dsId) return <Notice icon={<Network />} title="No datasource selected" hint="Pick one from the switcher." />
+  if (!dsId) return <Notice icon={<TreeStructure />} title="No datasource selected" hint="Pick one from the switcher." />
   if (q.isPending) return <div className="er-loading"><Skeleton className="h-full w-full" /></div>
-  if (q.isError) return <Notice icon={<TriangleAlert />} title="Could not load schema" hint={errorMessage(q.error)} />
-  if (!all?.length) return <Notice icon={<Network />} title="No tables" hint="This datasource has no tables yet." />
+  if (q.isError) return <Notice icon={<Warning />} title="Could not load schema" hint={errorMessage(q.error)} />
+  if (!all?.length) return <Notice icon={<TreeStructure />} title="No tables" hint="This datasource has no tables yet." />
 
   return (
     <div className="er-wrap" ref={ref}>
@@ -60,7 +60,7 @@ export function SchemaDiagram() {
         {tables.length ? (
           <SchemaFlow key={`${dsId}|${dir}|${tables.map((t) => t.name).join(',')}`} initial={graph.nodes} edges={graph.edges} dir={dir} />
         ) : (
-          <Notice icon={<Network />} title="No match" hint={`Nothing matches "${search}".`} />
+          <Notice icon={<TreeStructure />} title="No match" hint={`Nothing matches "${search}".`} />
         )}
       </ReactFlowProvider>
     </div>

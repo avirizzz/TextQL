@@ -1,4 +1,4 @@
-import { Pencil, Users } from 'lucide-react'
+import { PencilSimple, Users } from '@phosphor-icons/react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function UsersTable({ users, loading, selfId, onEdit }: Props) {
-  if (loading) return <Skeleton className="h-64 rounded-xl" />
+  if (loading) return <Skeleton className="h-64 rounded-sm" />
   if (!users?.length) return <EmptyState icon={Users} title="No users" />
   return (
     <div className="data-table-wrap">
@@ -53,7 +53,7 @@ export function UsersTable({ users, loading, selfId, onEdit }: Props) {
               </TableCell>
               <TableCell className="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell">{fmtDateTime(u.created_at)}</TableCell>
               <TableCell>
-                <Button variant="ghost" size="icon-sm" onClick={() => onEdit(u)} aria-label={`Edit ${u.username}`}><Pencil /></Button>
+                <Button variant="ghost" size="icon-sm" onClick={() => onEdit(u)} aria-label={`Edit ${u.username}`}><PencilSimple /></Button>
               </TableCell>
             </TableRow>
           ))}

@@ -1,6 +1,6 @@
 // Message composer: auto-growing textarea, animated placeholder, attachments, stop / redirect.
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
-import { ArrowUp, Paperclip, Square } from 'lucide-react'
+import { ArrowUp, Paperclip, Stop } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { errorMessage } from '@/lib/http'
 import { cn } from '@/lib/utils'
@@ -91,7 +91,7 @@ export function Composer() {
           {left <= 500 && <span className={cn('composer-count num', left <= 100 && 'is-near')}>{left}</span>}
           {streaming && (
             <button type="button" className="composer-stop" aria-label="Stop generating" onClick={() => void cancel()}>
-              <Square className="size-3 fill-current" /> Stop
+              <Stop className="size-3" weight="fill" /> Stop
             </button>
           )}
           <button

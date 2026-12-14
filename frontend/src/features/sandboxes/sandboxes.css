@@ -4,15 +4,23 @@
   @apply grid gap-3 sm:grid-cols-3;
 }
 .sbx-point {
-  @apply flex items-start gap-3 rounded-lg border px-3 py-2.5;
-  background: color-mix(in oklab, var(--card) 60%, transparent);
+  @apply flex items-start gap-3 rounded-sm border px-3 py-2.5;
+  background: var(--card);
+  border-color: var(--border);
 }
 .tpl-grid {
   @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
 }
 .tpl-tile {
-  @apply h-full rounded-xl p-0;
+  @apply h-full rounded-sm border p-0 transition-all;
   background-color: var(--card) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow-card);
+}
+.tpl-tile:hover {
+  border-color: var(--foreground) !important;
+  box-shadow: 3px 3px 0 0 var(--primary);
+  transform: translate(-1px, -1px);
 }
 .tpl-btn {
   @apply relative flex h-full w-full flex-col items-start gap-1.5 p-4 text-left outline-none;
@@ -22,9 +30,9 @@
   border-radius: inherit;
 }
 .tpl-icon {
-  @apply mb-1 grid size-8 place-items-center rounded-lg text-primary;
-  background: rgb(34 211 238 / 10%);
-  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 22%);
+  @apply mb-1 grid size-8 place-items-center rounded-sm border text-primary;
+  background: rgb(239 35 60 / 10%);
+  border-color: rgb(239 35 60 / 32%);
 }
 .tpl-name {
   @apply text-sm font-medium;
@@ -33,7 +41,7 @@
   @apply line-clamp-3 text-xs text-muted-foreground;
 }
 .tpl-arrow {
-  @apply absolute right-3 top-3 text-muted-foreground opacity-0 transition-opacity;
+  @apply absolute right-3 top-3 text-primary opacity-0 transition-opacity;
 }
 .tpl-btn:hover .tpl-arrow,
 .tpl-btn:focus-visible .tpl-arrow {
@@ -43,10 +51,12 @@
   @apply grid gap-3 md:grid-cols-2 xl:grid-cols-3;
 }
 .sbx-card {
-  @apply panel relative flex h-full flex-col gap-3 overflow-hidden p-4 transition-shadow;
+  @apply panel relative flex h-full flex-col gap-3 overflow-hidden p-4 transition-all;
 }
 .sbx-card:hover {
-  box-shadow: var(--shadow-panel), var(--glow);
+  border-color: var(--foreground);
+  box-shadow: 3px 3px 0 0 var(--primary);
+  transform: translate(-1px, -1px);
 }
 .sbx-meta {
   @apply grid grid-cols-4 gap-2;
@@ -73,15 +83,15 @@
   color: var(--destructive);
 }
 .sbx-drop {
-  @apply rounded-xl border border-dashed p-1 transition-colors;
-  background: color-mix(in oklab, var(--card) 50%, transparent);
+  @apply rounded-sm border border-dashed p-1 transition-colors;
+  background: var(--card);
 }
 .sbx-drop[data-over="true"] {
   border-color: var(--primary);
-  background: rgb(34 211 238 / 6%);
+  background: rgb(239 35 60 / 8%);
 }
 .sbx-drop-idle {
-  @apply flex w-full flex-col items-center gap-1.5 rounded-lg px-4 py-8 outline-none;
+  @apply flex w-full flex-col items-center gap-1.5 rounded-sm px-4 py-8 outline-none;
 }
 .sbx-drop-idle:focus-visible {
   @apply ring-2 ring-ring;

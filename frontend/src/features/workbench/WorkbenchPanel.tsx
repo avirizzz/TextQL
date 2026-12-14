@@ -1,9 +1,10 @@
-// Right-hand workbench: animated tab bar over SQL / Results / Chart / Schema / Terminal / Trace.
+// Right-hand workbench: clear context bar + spacious tool tabs (SQL / Results / Charts / Schema / Terminal / Trace).
 import { lazy, Suspense, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { motion } from 'motion/react'
 import {
-  ChartNoAxesCombined, Database, FileCode2, Network, ScrollText, SquareTerminal, Table2,
-} from 'lucide-react'
+  ArrowsInSimple, ArrowsOutSimple, ChartBar, Code, Database, Pulse, Table, TerminalWindow, TreeStructure,
+} from '@phosphor-icons/react'
 import { TracePanel } from '@/features/chat/TracePanel'
 import { cn } from '@/lib/utils'
 import { useWorkspaceStore, type WorkbenchTab } from '@/stores/workspace'
@@ -16,22 +17,28 @@ const SchemaDiagram = lazy(() => import('../schema/SchemaDiagram').then((m) => (
 const TerminalPanel = lazy(() => import('../terminal/TerminalPanel').then((m) => ({ default: m.TerminalPanel })))
 
 const TABS: { id: WorkbenchTab; label: string; icon: ReactNode }[] = [
-  { id: 'sql', label: 'SQL', icon: <FileCode2 /> },
-  { id: 'results', label: 'Results', icon: <Table2 /> },
-  { id: 'chart', label: 'Chart', icon: <ChartNoAxesCombined /> },
-  { id: 'schema', label: 'Schema', icon: <Network /> },
-  { id: 'terminal', label: 'Terminal', icon: <SquareTerminal /> },
-  { id: 'trace', label: 'Trace', icon: <ScrollText /> },
+  { id: 'sql', label: 'SQL Editor', icon: <Code /> },
+  { id: 'results', label: 'Results', icon: <Table /> },
+  { id: 'chart', label: 'Charts', icon: <ChartBar /> },
+  { id: 'schema', label: 'Schema', icon: <TreeStructure /> },
+  { id: 'terminal', label: 'Terminal', icon: <TerminalWindow /> },
+  { id: 'trace', label: 'Trace', icon: <Pulse /> },
 ]
 /** Panels that keep their state (editor text, shell session) stay mounted once visited. */
 const KEEP: WorkbenchTab[] = ['sql', 'terminal']
 
-export function WorkbenchPanel() {
+interface Props {
+  expanded?: boolean
+  onToggleExpand?: () => void
+}
+
+export function WorkbenchPanel({ expanded = false, onToggleExpand }: Props) {
   const tab = useWorkspaceStore((s) => s.workbenchTab)
   const setTab = useWorkspaceStore((s) => s.setWorkbenchTab)
   const rows = useWorkspaceStore((s) => s.lastResult?.row_count)
   const hasError = useWorkspaceStore((s) => !!s.lastError)
   const ds = useWorkspaceStore((s) => s.datasources.find((d) => d.id === s.activeDatasourceId))
+  const schema = useWorkspaceStore((s) => (s.activeDatasourceId ? s.schemaByDs[s.activeDatasourceId] : undefined))
   const [visited, setVisited] = useState<Set<WorkbenchTab>>(() => new Set(['sql']))
   if (!visited.has(tab)) setVisited(new Set(visited).add(tab))
 
@@ -46,6 +53,27 @@ export function WorkbenchPanel() {
 
   return (
     <section className="wb panel" aria-label="Workbench">
+      <div className="wb-topbar">
+        <Link to="/workspace" className="wb-ds mono" title="Open Database Workspace">
+          <span className="status-dot" data-status={ds ? 'ok' : 'warn'} />
+          <Database className="size-3.5 shrink-0 text-primary" />
+          <span className="truncate font-medium text-foreground">{ds ? ds.name : 'No database'}</span>
+          {ds && <em data-kind={ds.kind}>{ds.kind}</em>}
+          {schema && <span className="text-[10px] text-muted-foreground">· {schema.tables.length} tables</span>}
+        </Link>
+        <span className="flex-1" />
+        {onToggleExpand && (
+          <button
+            type="button" className="wb-expand" onClick={onToggleExpand}
+            aria-label={expanded ? 'Restore split view' : 'Expand workbench'}
+            title={expanded ? 'Restore split view' : 'Expand workbench'}
+          >
+            {expanded ? <ArrowsInSimple className="size-3.5" /> : <ArrowsOutSimple className="size-3.5" />}
+            <span>{expanded ? 'Split view' : 'Expand'}</span>
+          </button>
+        )}
+      </div>
+
       <header className="wb-tabs" role="tablist" aria-label="Workbench views" onKeyDown={onKey}>
         {TABS.map((t) => (
           <button
@@ -54,19 +82,15 @@ export function WorkbenchPanel() {
           >
             {show(t.id) && <motion.span layoutId="wb-tab-pill" className="wb-tab-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
             <span className="wb-tab-label">
-              {t.icon}{t.label}
+              {t.icon}
+              <span>{t.label}</span>
               {t.id === 'results' && rows != null && <span className="wb-tab-count num">{rows}</span>}
               {t.id === 'results' && hasError && <span className="status-dot" data-status="error" />}
             </span>
           </button>
         ))}
-        <span className="flex-1" />
-        {ds && (
-          <span className="wb-ds mono" title={ds.description || ds.name}>
-            <Database />{ds.name}<em data-kind={ds.kind}>{ds.kind}</em>
-          </span>
-        )}
       </header>
+
       <div className="wb-body">
         {TABS.map((t) =>
           mounted(t.id) ? (

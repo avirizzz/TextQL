@@ -1,6 +1,6 @@
 // Scrolling message list: history, archived turns, the live turn; auto-scroll that yields to the user.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { errorMessage } from '@/lib/http'
 import type { ChatMessage } from '@/lib/types'

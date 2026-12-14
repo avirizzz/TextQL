@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity } from 'lucide-react'
+import { Pulse } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -25,7 +25,7 @@ export function ObservabilityPage() {
   return (
     <Page label="Observability">
       <PageHeader
-        icon={Activity}
+        icon={Pulse}
         eyebrow="live telemetry"
         title="Observability"
         description="Latency, cost, success rate and every agent run, refreshed every 15 seconds."
@@ -44,12 +44,12 @@ export function ObservabilityPage() {
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-6">
           {metrics.isError ? (
-            <EmptyState icon={Activity} title="Metrics unavailable">The backend did not return a summary. Retrying automatically.</EmptyState>
+            <EmptyState icon={Pulse} title="Metrics unavailable">The backend did not return a summary. Retrying automatically.</EmptyState>
           ) : (
             <>
               <KpiGrid m={m} loading={metrics.isLoading} />
               <Reveal i={2}>
-                {m ? <TimelineChart timeline={m.timeline} hours={hours} /> : <Skeleton className="h-72 rounded-xl" />}
+                {m ? <TimelineChart timeline={m.timeline} hours={hours} /> : <Skeleton className="h-72 rounded-sm" />}
               </Reveal>
               {m && <BreakdownCards m={m} />}
             </>

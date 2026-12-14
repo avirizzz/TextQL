@@ -1,4 +1,4 @@
-import { KeyRound, Moon, Sun } from 'lucide-react'
+import { Key, Moon, Sun } from '@phosphor-icons/react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { Permission } from '@/lib/types'
 import { useSessionStore } from '@/stores/session'
@@ -23,10 +23,10 @@ export function ThemeCard() {
       <h2 id="theme-title" className="section-title">Appearance</h2>
       <ToggleGroup type="single" variant="outline" value={theme} aria-label="Theme"
         onValueChange={(v) => v && setTheme(v as Theme)}>
+        <ToggleGroupItem value="light" className="gap-1.5 px-3"><Sun /> White</ToggleGroupItem>
         <ToggleGroupItem value="dark" className="gap-1.5 px-3"><Moon /> Dark</ToggleGroupItem>
-        <ToggleGroupItem value="light" className="gap-1.5 px-3"><Sun /> Light</ToggleGroupItem>
       </ToggleGroup>
-      <p className="set-hint">Dark is the default. Saved in this browser only.</p>
+      <p className="set-hint">White is the default. Saved in this browser only.</p>
     </section>
   )
 }
@@ -37,7 +37,7 @@ export function SecurityCard() {
   if (!user) return null
   return (
     <section className="panel set-card" aria-labelledby="sec-title">
-      <h2 id="sec-title" className="section-title flex items-center gap-2"><KeyRound className="size-4 text-primary" /> Session and access</h2>
+      <h2 id="sec-title" className="section-title flex items-center gap-2"><Key className="size-4 text-primary" /> Session and access</h2>
       <dl className="set-dl">
         <div><dt>User</dt><dd className="mono">{user.username}</dd></div>
         <div><dt>Role</dt><dd><span className="chip" data-tone="info">{user.role}</span></dd></div>

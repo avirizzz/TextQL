@@ -2,24 +2,24 @@
 
 .term-panel {
   @apply flex h-full min-h-0 w-full flex-col;
-  background: #05070a;
+  background: #060607;
 }
 .term-toolbar {
   @apply flex flex-wrap items-center gap-1.5 border-b px-2 py-1.5;
-  background: rgb(255 255 255 / 3%);
-  border-color: rgb(255 255 255 / 8%);
+  background: #0c0c0e;
+  border-color: rgb(255 255 255 / 14%);
 }
 .term-pill {
-  @apply mono inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground;
-  border-color: rgb(255 255 255 / 10%);
+  @apply mono inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 text-[11px] text-muted-foreground;
+  border-color: rgb(255 255 255 / 16%);
 }
 .term-ds {
   @apply mono flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground;
 }
 .term-kind {
-  @apply eyebrow rounded border px-1 py-px text-[9px];
-  color: var(--brand-to);
-  border-color: rgb(167 139 250 / 35%);
+  @apply eyebrow rounded-xs border px-1 py-px text-[9px];
+  color: var(--primary);
+  border-color: rgb(239 35 60 / 45%);
 }
 .term-hint {
   @apply eyebrow hidden pr-2 lg:inline;
@@ -39,5 +39,5 @@
 }
 .term-empty {
   @apply absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground;
-  background: #05070a;
+  background: #060607;
 }

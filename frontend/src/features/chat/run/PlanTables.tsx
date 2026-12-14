@@ -1,5 +1,5 @@
 // Plan checklist + retrieved-table chips (click → highlight in schema tab).
-import { Check, CircleDashed, Database, ListChecks } from 'lucide-react'
+import { Check, CircleDashed, Database, ListChecks } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { PlanData, TablesData } from '@/lib/types'
 import { cn } from '@/lib/utils'

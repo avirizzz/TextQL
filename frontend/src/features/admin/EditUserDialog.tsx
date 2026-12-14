@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { SpinnerGap } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -73,7 +73,7 @@ export function EditUserDialog({ user, isSelf, tables, tablesLoading, mutations,
               <div className="flex gap-2">
                 <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>Back</Button>
                 <Button type="button" onClick={apply} disabled={update.isPending}>
-                  {update.isPending && <Loader2 className="animate-spin" />} Confirm
+                  {update.isPending && <SpinnerGap className="animate-spin" />} Confirm
                 </Button>
               </div>
             </div>

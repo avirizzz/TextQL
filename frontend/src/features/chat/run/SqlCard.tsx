@@ -1,6 +1,6 @@
 // One SQL attempt: highlighted SQL, confidence, assumptions, validation badges and actions.
 import { useState } from 'react'
-import { ChevronRight, Code2, Loader2, Play, SquarePen, TriangleAlert } from 'lucide-react'
+import { CaretRight, Code, NotePencil, Play, SpinnerGap, Warning } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/http'
@@ -54,11 +54,11 @@ export function SqlCard({ a, final, retried }: { a: Attempt; final: boolean; ret
   return (
     <div className={cn('sql-card', failed && 'sql-card-failed')} data-final={final}>
       <button type="button" className="sql-card-head" aria-expanded={open} onClick={() => setManual(!open)}>
-        <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
-        <Code2 className="size-3.5 text-primary" />
+        <CaretRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
+        <Code className="size-3.5 text-primary" />
         <span className="eyebrow">SQL</span>
         <span className="chip num">attempt {a.attempt}</span>
-        {retried && <span className="chip chip-warn"><TriangleAlert className="size-3" /> corrected</span>}
+        {retried && <span className="chip chip-warn"><Warning className="size-3" /> corrected</span>}
         {conf != null && (
           <span className="sql-conf" title={`Generator confidence ${conf}%`}>
             <span className="sql-conf-bar"><i style={{ width: `${conf}%` }} /></span>
@@ -80,10 +80,10 @@ export function SqlCard({ a, final, retried }: { a: Attempt; final: boolean; ret
             <span className="grow" />
             <CopyButton text={a.sql.sql} className="sql-act" />
             <button type="button" className="sql-act sql-act-text" onClick={edit}>
-              <SquarePen className="size-3.5" /> Open in editor
+              <NotePencil className="size-3.5" /> SQL Editor
             </button>
             <button type="button" className="sql-act sql-act-run" disabled={running || !a.sql.sql} onClick={run}>
-              {running ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />} Run
+              {running ? <SpinnerGap className="size-3.5 animate-spin" /> : <Play className="size-3.5" weight="fill" />} Run
             </button>
           </div>
         </>

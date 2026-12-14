@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Settings } from 'lucide-react'
+import { GearSix } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Page, PageHeader, Reveal } from '@/features/observability/Page'
 import { api } from '@/lib/api'
@@ -15,14 +15,14 @@ export function SettingsPage() {
   return (
     <Page label="Settings">
       <PageHeader
-        icon={Settings}
+        icon={GearSix}
         eyebrow="you"
         title="Settings"
         description="Tune how the agent answers, review what it remembers about you, and check your access."
       />
       <div className="set-layout">
         <Reveal i={1}>
-          {prefs.isLoading ? <Skeleton className="h-[34rem] rounded-xl" /> : (
+          {prefs.isLoading ? <Skeleton className="h-[34rem] rounded-sm" /> : (
             <PreferencesForm key={JSON.stringify(saved)} initial={saved} />
           )}
         </Reveal>

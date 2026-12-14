@@ -1,18 +1,19 @@
 @reference "@/index.css";
 
 .intr-card {
-  @apply relative flex flex-col gap-2.5 rounded-xl border p-3.5 outline-none;
-  background: color-mix(in oklab, var(--card) 80%, transparent);
-  border-color: color-mix(in oklab, var(--brand-from) 38%, transparent);
-  box-shadow: 0 0 0 1px rgb(34 211 238 / 8%), 0 10px 36px -14px rgb(34 211 238 / 35%);
+  @apply relative flex flex-col gap-2.5 rounded-sm border p-3.5 outline-none;
+  background: var(--card);
+  border-color: var(--brutal-border);
+  box-shadow: 3px 3px 0 0 var(--primary);
   animation: intr-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .intr-card:focus-visible {
-  box-shadow: 0 0 0 2px var(--ring), 0 10px 36px -14px rgb(34 211 238 / 45%);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--ring), 3px 3px 0 0 var(--primary);
 }
 .intr-card.is-danger {
-  border-color: color-mix(in oklab, var(--destructive) 55%, transparent);
-  box-shadow: 0 0 0 1px rgb(248 113 113 / 12%), 0 10px 36px -14px rgb(248 113 113 / 40%);
+  border-color: var(--destructive);
+  box-shadow: 3px 3px 0 0 var(--destructive);
 }
 .intr-head {
   @apply flex items-center gap-2 text-primary;
@@ -24,10 +25,10 @@
   @apply text-sm leading-relaxed;
 }
 .intr-warn {
-  @apply rounded-md border px-2.5 py-1.5 text-xs font-medium;
+  @apply rounded-sm border px-2.5 py-1.5 text-xs font-medium;
   color: var(--destructive);
-  background: rgb(248 113 113 / 8%);
-  border-color: rgb(248 113 113 / 30%);
+  background: rgb(255 59 78 / 10%);
+  border-color: rgb(255 59 78 / 40%);
 }
 .intr-stats {
   @apply flex flex-wrap gap-1.5;
@@ -36,7 +37,7 @@
   @apply flex gap-2;
 }
 .intr-input {
-  @apply h-8 min-w-0 flex-1 rounded-md border bg-transparent px-2.5 text-sm outline-none;
+  @apply h-8 min-w-0 flex-1 rounded-sm border bg-transparent px-2.5 text-sm outline-none;
   border-color: var(--input);
 }
 .intr-input:focus {
@@ -46,11 +47,11 @@
   @apply flex list-decimal flex-col gap-1 pl-5 text-xs;
 }
 .intr-sql {
-  @apply w-full resize-y rounded-md border px-2.5 py-2 text-[12.5px] leading-relaxed outline-none;
+  @apply w-full resize-y rounded-sm border px-2.5 py-2 text-[12.5px] leading-relaxed outline-none;
   font-family: var(--font-mono);
-  background: #090c12;
-  color: #d7dbe6;
-  border-color: rgb(255 255 255 / 10%);
+  background: #060607;
+  color: #f4f4f5;
+  border-color: rgb(255 255 255 / 16%);
 }
 .intr-sql:focus {
   border-color: var(--ring);

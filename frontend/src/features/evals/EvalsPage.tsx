@@ -1,4 +1,4 @@
-import { FlaskConical, Loader2, Play, RefreshCw } from 'lucide-react'
+import { ArrowsClockwise, Flask, Play, SpinnerGap } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, Page, PageHeader, Reveal } from '@/features/observability/Page'
@@ -16,27 +16,27 @@ export function EvalsPage() {
 
   const runButton = isAdmin && (
     <Button onClick={start} disabled={running}>
-      {running ? <Loader2 className="animate-spin" /> : <Play />} {running ? 'Running evals' : 'Run evals'}
+      {running ? <SpinnerGap className="animate-spin" /> : <Play weight="fill" />} {running ? 'Running evals' : 'Run evals'}
     </Button>
   )
 
   return (
     <Page label="Evals">
       <PageHeader
-        icon={FlaskConical}
+        icon={Flask}
         eyebrow="benchmark"
         title="Evals"
         description="Gold-SQL benchmark: does the agent return the same result set as the reference query, using the right tables, without inventing any?"
         actions={runButton}
       />
       {query.isLoading ? (
-        <div className="stat-grid">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
+        <div className="stat-grid">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-24 rounded-sm" />)}</div>
       ) : query.isError ? (
-        <EmptyState icon={FlaskConical} title="Could not load the eval report">
-          <Button size="sm" variant="outline" className="mt-2" onClick={() => void query.refetch()}><RefreshCw /> Try again</Button>
+        <EmptyState icon={Flask} title="Could not load the eval report">
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => void query.refetch()}><ArrowsClockwise /> Try again</Button>
         </EmptyState>
       ) : !report ? (
-        <EmptyState icon={FlaskConical} title="No eval report yet">
+        <EmptyState icon={Flask} title="No eval report yet">
           {isAdmin
             ? 'Press "Run evals" to score the agent against the benchmark questions.'
             : 'An administrator needs to run the benchmark first.'}

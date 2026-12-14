@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { ChevronRight, ListTree } from 'lucide-react'
+import { CaretRight, ListBullets } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Run } from '@/lib/types'
@@ -23,7 +23,7 @@ function RunRow({ run }: { run: Run }) {
           {expandable && (
             <button type="button" aria-expanded={open} aria-label="Toggle details" className="run-toggle"
               onClick={(e) => { e.stopPropagation(); setOpen(!open) }}>
-              <ChevronRight className="size-3.5" data-open={open} />
+              <CaretRight className="size-3.5" data-open={open} />
             </button>
           )}
         </TableCell>
@@ -52,8 +52,8 @@ function RunRow({ run }: { run: Run }) {
 }
 
 export function RunsTable({ runs, loading }: { runs: Run[] | undefined; loading: boolean }) {
-  if (loading) return <Skeleton className="h-64 rounded-xl" />
-  if (!runs?.length) return <EmptyState icon={ListTree} title="No runs yet">Questions you ask the agent are listed here.</EmptyState>
+  if (loading) return <Skeleton className="h-64 rounded-sm" />
+  if (!runs?.length) return <EmptyState icon={ListBullets} title="No runs yet">Questions you ask the agent are listed here.</EmptyState>
   return (
     <div className="data-table-wrap">
       <Table>

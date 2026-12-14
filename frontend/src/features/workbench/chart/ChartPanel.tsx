@@ -1,7 +1,7 @@
 // Chart tab: renders workspace.chartSpec (or one derived from the last result) with editable pickers.
 import { useMemo, useRef } from 'react'
 import { toPng } from 'html-to-image'
-import { ChartNoAxesCombined } from 'lucide-react'
+import { ChartLineUp } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { ChartSpec } from '@/lib/types'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -28,7 +28,7 @@ export function ChartPanel() {
   if (!result || !spec || !data) {
     return (
       <div className="rt-empty">
-        <div className="rt-empty-ico"><ChartNoAxesCombined /></div>
+        <div className="rt-empty-ico"><ChartLineUp /></div>
         <p>Nothing to chart yet</p>
         <span className="eyebrow">run a query that returns rows</span>
       </div>
@@ -37,7 +37,7 @@ export function ChartPanel() {
 
   const exportPng = () => {
     if (!ref.current) return
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#0d0f14'
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#ffffff'
     toPng(ref.current, { pixelRatio: 2, backgroundColor: bg })
       .then((url) => downloadDataUrl('chart.png', url))
       .catch(() => toast.error('Could not export chart'))

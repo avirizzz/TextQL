@@ -1,6 +1,6 @@
 // Thumbs up/down on a finished answer; thumbs-down opens a comment popover.
 import { useState } from 'react'
-import { ThumbsDown, ThumbsUp } from 'lucide-react'
+import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api } from '@/lib/api'

@@ -7,9 +7,9 @@ const KEY = 'textql.ui'
 function load(): { theme: Theme; sidebarOpen: boolean } {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { theme?: Theme; sidebarOpen?: boolean }
-    return { theme: raw.theme === 'light' ? 'light' : 'dark', sidebarOpen: raw.sidebarOpen ?? true }
+    return { theme: raw.theme === 'dark' ? 'dark' : 'light', sidebarOpen: raw.sidebarOpen ?? true }
   } catch {
-    return { theme: 'dark', sidebarOpen: true }
+    return { theme: 'light', sidebarOpen: true }
   }
 }
 

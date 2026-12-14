@@ -9,45 +9,47 @@
   border-color: var(--sidebar-border);
 }
 .nav-item {
-  @apply grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors;
+  @apply grid size-10 place-items-center rounded-sm border border-transparent text-muted-foreground transition-colors;
 }
 .nav-item:hover {
-  @apply bg-accent text-foreground;
+  @apply border-border bg-accent text-foreground;
 }
 .nav-item.active {
   @apply text-primary;
-  background: rgb(34 211 238 / 10%);
-  box-shadow: inset 2px 0 0 var(--brand-from);
+  background: rgb(239 35 60 / 10%);
+  border-color: rgb(239 35 60 / 28%);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 .app-sidebar {
   @apply flex w-72 shrink-0 flex-col border-r;
-  background: color-mix(in oklab, var(--sidebar) 92%, transparent);
+  background: var(--sidebar);
   border-color: var(--sidebar-border);
 }
 .app-main {
   @apply flex min-w-0 flex-1 flex-col overflow-hidden;
 }
 .palette-hint {
-  @apply flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors;
+  @apply flex items-center justify-between rounded-sm border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors;
+  background: var(--card);
 }
 .palette-hint:hover {
-  @apply bg-accent text-foreground;
+  @apply border-foreground/30 bg-accent text-foreground;
 }
 .thread-row {
-  @apply relative flex items-center rounded-md;
+  @apply relative flex items-center rounded-sm;
 }
 .thread-row:hover,
 .thread-row-active {
   @apply bg-accent;
 }
 .thread-row-active {
-  box-shadow: inset 2px 0 0 var(--brand-from);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 .thread-open {
-  @apply flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5;
+  @apply flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5;
 }
 .thread-more {
-  @apply mr-1 grid size-6 place-items-center rounded text-muted-foreground opacity-0 transition-opacity;
+  @apply mr-1 grid size-6 place-items-center rounded-sm text-muted-foreground opacity-0 transition-opacity;
 }
 .thread-row:hover .thread-more,
 .thread-more:focus-visible,
@@ -55,16 +57,15 @@
   @apply opacity-100;
 }
 .user-menu-trigger {
-  @apply flex min-w-0 items-center gap-2 rounded-lg p-1 text-left;
+  @apply flex min-w-0 items-center gap-2 rounded-sm p-1 text-left transition-colors;
 }
 .user-menu-trigger:hover {
   @apply bg-accent;
 }
 .resize-handle {
-  @apply w-1.5 bg-transparent transition-colors;
+  @apply w-px bg-border transition-colors;
 }
 .resize-handle:hover,
 .resize-handle[data-separator="active"] {
-  background: var(--brand-from);
-  opacity: 0.5;
+  @apply w-1 bg-primary;
 }

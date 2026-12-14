@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { CheckCircle2, ChevronRight, XCircle } from 'lucide-react'
+import { CaretRight, CheckCircle, XCircle } from '@phosphor-icons/react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -16,7 +16,7 @@ function Row({ q }: { q: EvalQuestion }) {
         <TableCell className="w-6 pr-0">
           <button type="button" className="run-toggle" aria-expanded={open} aria-label={`Details for question ${q.id}`}
             onClick={(e) => { e.stopPropagation(); setOpen(!open) }}>
-            <ChevronRight className="size-3.5" data-open={open} />
+            <CaretRight className="size-3.5" data-open={open} />
           </button>
         </TableCell>
         <TableCell className="num text-xs text-muted-foreground">{q.id}</TableCell>
@@ -27,7 +27,7 @@ function Row({ q }: { q: EvalQuestion }) {
         </TableCell>
         <TableCell className="text-right">
           {q.passed
-            ? <CheckCircle2 className="ml-auto size-4 text-[var(--success)]" aria-label="Passed" />
+            ? <CheckCircle className="ml-auto size-4 text-[var(--success)]" aria-label="Passed" />
             : <XCircle className="ml-auto size-4 text-destructive" aria-label="Failed" />}
         </TableCell>
       </TableRow>

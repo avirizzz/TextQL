@@ -1,5 +1,5 @@
 // Modal flows: write approval (destructive-aware) and the "Fix with AI" before/after diff.
-import { ShieldAlert, Sparkles } from 'lucide-react'
+import { ShieldWarning, Sparkle } from '@phosphor-icons/react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -19,7 +19,7 @@ export function ApprovalDialog({ a }: { a: SqlActions }) {
       <AlertDialogContent className="wb-approval">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <ShieldAlert className={destructive ? 'text-destructive' : 'text-warning'} />
+            <ShieldWarning className={destructive ? 'text-destructive' : 'text-warning'} />
             Approve {req?.statements.length ?? 0} write statement(s)?
           </AlertDialogTitle>
           <AlertDialogDescription>
@@ -51,7 +51,7 @@ export function FixDialog({ a }: { a: SqlActions }) {
     <Dialog open={!!fix} onOpenChange={(o) => !o && a.closeFix()}>
       <DialogContent className="wb-fix sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Sparkles className="text-primary" />Suggested fix</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Sparkle className="text-primary" />Suggested fix</DialogTitle>
           <DialogDescription>{fix?.explanation}</DialogDescription>
         </DialogHeader>
         <div className="wb-diff">

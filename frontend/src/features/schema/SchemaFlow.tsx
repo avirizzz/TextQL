@@ -59,7 +59,7 @@ export function SchemaFlow({ initial, edges, dir }: Props) {
       <MiniMap
         pannable zoomable position="bottom-right" maskColor="rgb(0 0 0 / 35%)"
         nodeStrokeWidth={0} nodeBorderRadius={3}
-        nodeColor={(n) => ((n.data as { emphasis?: Emphasis }).emphasis === 'glow' ? '#22d3ee' : '#6b7488')}
+        nodeColor={(n) => ((n.data as { emphasis?: Emphasis }).emphasis === 'glow' ? '#ef233c' : '#71717a')}
       />
       <EdgeMarkers />
     </ReactFlow>

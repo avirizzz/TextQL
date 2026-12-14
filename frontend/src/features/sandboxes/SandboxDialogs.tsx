@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { SpinnerGap } from '@phosphor-icons/react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -41,7 +41,7 @@ export function SnapshotDialog({ sandbox, mutations, onClose }: Props) {
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={snapshot.isPending}>
-              {snapshot.isPending && <Loader2 className="animate-spin" />} Save snapshot
+              {snapshot.isPending && <SpinnerGap className="animate-spin" />} Save snapshot
             </Button>
           </DialogFooter>
         </form>
@@ -80,7 +80,7 @@ export function RestoreDialog({ sandbox, mutations, onClose }: Props) {
               restore.mutate({ id: sandbox.id, snapshot: snap }, { onSuccess: onClose })
             }}
           >
-            {restore.isPending && <Loader2 className="animate-spin" />} Restore
+            {restore.isPending && <SpinnerGap className="animate-spin" />} Restore
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -112,7 +112,7 @@ export function DeleteDialog({ sandbox, mutations, onClose }: Props) {
               remove.mutate(sandbox.id, { onSuccess: onClose })
             }}
           >
-            {remove.isPending && <Loader2 className="animate-spin" />} Delete forever
+            {remove.isPending && <SpinnerGap className="animate-spin" />} Delete forever
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

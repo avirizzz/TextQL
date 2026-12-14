@@ -1,7 +1,7 @@
 // Editor toolbar: Run + analysis/assist actions. Transpile is a dropdown of target dialects.
 import {
-  BookOpenText, CheckCheck, ChevronDown, Eraser, Languages, Loader2, Play, ScanSearch, Wand2,
-} from 'lucide-react'
+  BookOpen, CaretDown, Check, Eraser, MagicWand, MagnifyingGlass, Play, SpinnerGap, Translate,
+} from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
@@ -19,32 +19,32 @@ interface Props { a: SqlActions; hasError: boolean; onClear: () => void }
 export function SqlToolbar({ a, hasError, onClear }: Props) {
   const idle = a.busy === null
   const spin = (k: string, icon: React.ReactNode) =>
-    a.busy === k ? <Loader2 className="animate-spin" data-icon="inline-start" /> : icon
+    a.busy === k ? <SpinnerGap className="animate-spin" data-icon="inline-start" /> : icon
   return (
     <div className="wb-toolbar" role="toolbar" aria-label="SQL actions">
       <Button className="wb-run" size="sm" onClick={a.run} disabled={!idle}>
-        {spin('run', <Play fill="currentColor" data-icon="inline-start" />)}
+        {spin('run', <Play weight="fill" data-icon="inline-start" />)}
         Run
         <span className="wb-run-kbd mono">⌘↵</span>
       </Button>
       <span className="wb-sep" />
       <Button variant="ghost" size="xs" onClick={a.validate} disabled={!idle}>
-        {spin('validate', <CheckCheck data-icon="inline-start" />)}Validate
+        {spin('validate', <Check data-icon="inline-start" />)}Validate
       </Button>
       <Button variant="ghost" size="xs" onClick={a.planSql} disabled={!idle}>
-        {spin('plan', <ScanSearch data-icon="inline-start" />)}Plan
+        {spin('plan', <MagnifyingGlass data-icon="inline-start" />)}Plan
       </Button>
       <Button variant="ghost" size="xs" onClick={a.fixSql} disabled={!idle} data-hot={hasError || undefined}>
-        {spin('fix', <Wand2 data-icon="inline-start" />)}Fix with AI
+        {spin('fix', <MagicWand data-icon="inline-start" />)}Fix with AI
       </Button>
       <Button variant="ghost" size="xs" onClick={a.explainSql} disabled={!idle}>
-        {spin('explain', <BookOpenText data-icon="inline-start" />)}Explain
+        {spin('explain', <BookOpen data-icon="inline-start" />)}Explain
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="xs" disabled={!idle}>
-            {spin('transpile', <Languages data-icon="inline-start" />)}Transpile
-            <ChevronDown data-icon="inline-end" />
+            {spin('transpile', <Translate data-icon="inline-start" />)}Transpile
+            <CaretDown data-icon="inline-end" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

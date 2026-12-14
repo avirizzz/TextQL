@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { MotionConfig, motion } from 'motion/react'
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import './page.css'
 
 /** Scroll container shared by the F4 pages; honours reduced motion. */
@@ -29,7 +29,7 @@ export function Reveal({ children, i = 0, className }: { children: ReactNode; i?
 }
 
 interface HeaderProps {
-  icon: LucideIcon
+  icon: PhosphorIcon
   eyebrow: string
   title: string
   description: ReactNode
@@ -56,7 +56,7 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions }:
   )
 }
 
-export function EmptyState({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) {
+export function EmptyState({ icon: Icon, title, children }: { icon: PhosphorIcon; title: string; children?: ReactNode }) {
   return (
     <div className="empty-state" role="status">
       <span className="empty-icon" aria-hidden>

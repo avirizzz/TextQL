@@ -1,5 +1,5 @@
 // Syntax-highlighted code (PrismLight, SQL first) with a language label and copy button.
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy } from '@phosphor-icons/react'
 import { PrismLight as Highlighter } from 'react-syntax-highlighter'
 import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash'
 import js from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
@@ -15,22 +15,22 @@ import './code.css'
 const LANGS = { bash, javascript: js, json, python, sql, typescript: ts, yaml }
 for (const [name, def] of Object.entries(LANGS)) Highlighter.registerLanguage(name, def)
 
-// Token colours tuned for the always-dark code surface (cyan keywords, violet functions).
+// Token colours tuned for the always-dark code surface (signal-red keywords, high-contrast white functions).
 const THEME: Record<string, React.CSSProperties> = {
-  'code[class*="language-"]': { color: '#d7dbe6', background: 'none', fontFamily: 'var(--font-mono)' },
-  'pre[class*="language-"]': { color: '#d7dbe6', background: 'none', margin: 0, padding: 0 },
-  comment: { color: '#5b6478', fontStyle: 'italic' },
-  keyword: { color: '#22d3ee' },
-  builtin: { color: '#22d3ee' },
-  function: { color: '#a78bfa' },
-  string: { color: '#86efac' },
+  'code[class*="language-"]': { color: '#e4e4e7', background: 'none', fontFamily: 'var(--font-mono)' },
+  'pre[class*="language-"]': { color: '#e4e4e7', background: 'none', margin: 0, padding: 0 },
+  comment: { color: '#6b6b76', fontStyle: 'italic' },
+  keyword: { color: '#ff3b4e', fontWeight: 600 },
+  builtin: { color: '#ff3b4e' },
+  function: { color: '#ffffff' },
+  string: { color: '#4ade80' },
   number: { color: '#fbbf24' },
   boolean: { color: '#fbbf24' },
-  operator: { color: '#f472b6' },
-  punctuation: { color: '#8d96aa' },
-  property: { color: '#7dd3fc' },
-  'class-name': { color: '#f9a8d4' },
-  variable: { color: '#e7e9ef' },
+  operator: { color: '#ff8593' },
+  punctuation: { color: '#8f8f99' },
+  property: { color: '#f4f4f5' },
+  'class-name': { color: '#fca5a5' },
+  variable: { color: '#f4f4f5' },
 }
 
 export function CopyButton({ text, className }: { text: string; className?: string }) {

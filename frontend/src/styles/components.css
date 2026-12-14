@@ -2,14 +2,11 @@
 @utility glass {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
 }
 @utility panel {
-  @apply rounded-xl;
-  background: var(--glass-bg);
+  @apply rounded-sm;
+  background: var(--card);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   box-shadow: var(--shadow-panel);
 }
 @utility panel-header {
@@ -22,20 +19,16 @@
   box-shadow: var(--glow);
 }
 @utility accent-gradient-text {
-  background: var(--brand-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--foreground);
 }
 @utility accent-gradient-bg {
-  background: var(--brand-gradient);
-  color: #04080c;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
 }
 @utility accent-gradient-border {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    var(--brand-gradient) border-box;
+  border: 1px solid var(--primary);
+  background: var(--card);
 }
 @utility mono {
   font-family: var(--font-mono);
@@ -46,9 +39,10 @@
   font-variant-numeric: tabular-nums;
 }
 @utility kbd {
-  @apply inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 text-[10px] text-muted-foreground;
+  @apply inline-flex h-5 min-w-5 items-center justify-center rounded-[2px] border px-1 text-[10px] text-muted-foreground;
   font-family: var(--font-mono);
   background: var(--muted);
+  border-color: var(--input);
   border-bottom-width: 2px;
 }
 @utility eyebrow {
@@ -60,15 +54,12 @@
   background: var(--muted-foreground);
   &[data-status="ok"] {
   background: var(--success);
-  box-shadow: 0 0 8px var(--success);
   }
   &[data-status="warn"] {
   background: var(--warning);
-  box-shadow: 0 0 8px var(--warning);
   }
   &[data-status="error"] {
   background: var(--destructive);
-  box-shadow: 0 0 8px var(--destructive);
   }
   &[data-pulse="true"] {
   animation: dot-pulse 1.6s ease-in-out infinite;
@@ -76,9 +67,9 @@
 }
 @utility coming-soon {
   @apply flex h-full min-h-48 flex-col items-center justify-center gap-2 p-8 text-center;
-  background: var(--glass-bg);
+  background: var(--card);
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-panel);
 }
 

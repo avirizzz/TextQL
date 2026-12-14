@@ -1,4 +1,4 @@
-import { Boxes, Plus } from 'lucide-react'
+import { Cube, Plus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/features/observability/Page'
@@ -24,13 +24,13 @@ export function SandboxList({ sandboxes, templates, loading, error, onAction, on
         <span className="eyebrow">{sandboxes?.length ?? 0} total</span>
       </div>
       {loading ? (
-        <div className="sbx-grid">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44 rounded-xl" />)}</div>
+        <div className="sbx-grid">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44 rounded-sm" />)}</div>
       ) : error ? (
-        <EmptyState icon={Boxes} title="Could not load sandboxes">
+        <EmptyState icon={Cube} title="Could not load sandboxes">
           <Button size="sm" variant="outline" className="mt-2" onClick={onRetry}>Try again</Button>
         </EmptyState>
       ) : !sandboxes?.length ? (
-        <EmptyState icon={Boxes} title="No sandboxes yet">
+        <EmptyState icon={Cube} title="No sandboxes yet">
           Create one from a template above, clone a connected database, or import a file.
           <div className="mt-3"><Button size="sm" onClick={onCreate}><Plus /> New sandbox</Button></div>
         </EmptyState>

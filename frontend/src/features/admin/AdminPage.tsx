@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ShieldCheck, UserPlus } from 'lucide-react'
+import { ShieldCheck, UserPlus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Page, PageHeader, Reveal } from '@/features/observability/Page'
 import type { AdminUser } from '@/lib/types'

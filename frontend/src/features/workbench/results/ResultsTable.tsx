@@ -5,7 +5,7 @@ import {
   tableFeatures, useTable,
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDown, ArrowUp, Hash, Type } from 'lucide-react'
+import { ArrowDown, ArrowUp, Hash, TextT } from '@phosphor-icons/react'
 import type { Cell, QueryResult } from '@/lib/types'
 import { compareCells, inferKind } from './cellKinds'
 import { CellValue } from './CellValue'
@@ -68,7 +68,7 @@ export function ResultsTable({ result, page, pageSize }: Props) {
                 data-kind={kinds[i]} data-sorted={dir || undefined}
                 onClick={h.column.getToggleSortingHandler()}
               >
-                {kinds[i] === 'number' ? <Hash className="rt-ico" /> : <Type className="rt-ico" />}
+                {kinds[i] === 'number' ? <Hash className="rt-ico" /> : <TextT className="rt-ico" />}
                 <span className="rt-hname" title={result.columns[i]}>{result.columns[i]}</span>
                 {dir === 'asc' && <ArrowUp className="rt-sort" />}
                 {dir === 'desc' && <ArrowDown className="rt-sort" />}

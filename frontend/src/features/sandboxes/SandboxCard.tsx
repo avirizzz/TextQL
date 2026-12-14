@@ -1,4 +1,6 @@
-import { Camera, Download, History, MoreHorizontal, SquareTerminal, Table2, Trash2, ArrowUpRight } from 'lucide-react'
+import {
+  ArrowUpRight, Camera, ClockCounterClockwise, DotsThree, DownloadSimple, Table, TerminalWindow, Trash,
+} from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -40,30 +42,30 @@ export function SandboxCard({ sandbox: sb, index, templateName, onAction }: Prop
             Open <ArrowUpRight />
           </Button>
           <Button size="sm" variant="outline" onClick={() => onAction('terminal', sb)}>
-            <SquareTerminal /> Terminal
+            <TerminalWindow /> Terminal
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label={`More actions for ${sb.name}`}>
-                <MoreHorizontal />
+                <DotsThree />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onSelect={() => onAction('snapshot', sb)}><Camera /> Take snapshot</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onAction('restore', sb)} disabled={!sb.snapshots.length}>
-                <History /> Restore snapshot
+                <ClockCounterClockwise /> Restore snapshot
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <a href={api.exportSandboxUrl(sb.id)} download={`${sb.name}.sql`}><Download /> Export .sql</a>
+                <a href={api.exportSandboxUrl(sb.id)} download={`${sb.name}.sql`}><DownloadSimple /> Export .sql</a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => onAction('delete', sb)}>
-                <Trash2 /> Delete
+                <Trash /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </footer>
-        <Table2 className="sbx-watermark" aria-hidden />
+        <Table className="sbx-watermark" aria-hidden />
       </article>
     </Reveal>
   )

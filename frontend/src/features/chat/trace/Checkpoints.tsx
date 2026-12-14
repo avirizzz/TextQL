@@ -1,6 +1,6 @@
 // Read-only "time travel" view of the thread's graph checkpoints (GET /threads/{id}/checkpoints).
 import { useQuery } from '@tanstack/react-query'
-import { History } from 'lucide-react'
+import { ClockCounterClockwise } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { parseTs } from '@/lib/utils'
@@ -21,7 +21,7 @@ export function Checkpoints({ refreshKey }: { refreshKey: number }) {
   if (!list.length) return <p className="trace-empty">No checkpoints yet.</p>
   return (
     <div className="cp">
-      <p className="cp-note"><History className="size-3.5" /> Read-only history of graph state, newest first.</p>
+      <p className="cp-note"><ClockCounterClockwise className="size-3.5" /> Read-only history of graph state, newest first.</p>
       <ol className="cp-list">
         {[...list].reverse().map((c) => (
           <li key={c.id} className="cp-row">

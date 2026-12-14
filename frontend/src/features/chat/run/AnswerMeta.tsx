@@ -1,11 +1,11 @@
 // Under-answer metadata: confidence bar, caveats callout, source chips, follow-up suggestions.
-import { BookOpen, Brain, FileText, Globe, Lightbulb, Sparkles, Table2, TriangleAlert } from 'lucide-react'
+import { BookOpen, Brain, FileText, Globe, Lightbulb, Sparkle, Table, Warning } from '@phosphor-icons/react'
 import type { AnswerData, SourceRef } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { pct } from '../format'
 
-const SRC_ICON: Record<SourceRef['kind'], typeof Table2> = {
-  table: Table2, glossary: BookOpen, example: FileText, web: Globe, memory: Brain,
+const SRC_ICON: Record<SourceRef['kind'], typeof Table> = {
+  table: Table, glossary: BookOpen, example: FileText, web: Globe, memory: Brain,
 }
 
 export function AnswerMeta({ a, onAsk, disabled }: { a: AnswerData; onAsk: (q: string) => void; disabled: boolean }) {
@@ -22,7 +22,7 @@ export function AnswerMeta({ a, onAsk, disabled }: { a: AnswerData; onAsk: (q: s
       )}
       {a.caveats?.length ? (
         <div className="ans-caveats" role="note">
-          <TriangleAlert className="size-4 shrink-0" />
+          <Warning className="size-4 shrink-0" />
           <ul>{a.caveats.map((c, i) => <li key={i}>{c}</li>)}</ul>
         </div>
       ) : null}
@@ -44,7 +44,7 @@ export function AnswerMeta({ a, onAsk, disabled }: { a: AnswerData; onAsk: (q: s
           <div className="run-chips">
             {a.followups.map((f) => (
               <button key={f} type="button" className={cn('follow-chip')} disabled={disabled} onClick={() => onAsk(f)}>
-                <Sparkles className="size-3" /> {f}
+                <Sparkle className="size-3" /> {f}
               </button>
             ))}
           </div>

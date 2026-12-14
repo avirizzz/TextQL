@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { AlertTriangle, RotateCcw } from 'lucide-react'
+import { ArrowCounterClockwise, Warning } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 
 interface Props { children: ReactNode; label?: string }
@@ -21,11 +21,11 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children
     return (
       <div role="alert" className="coming-soon m-4 gap-3">
-        <AlertTriangle className="size-8 text-warning" />
+        <Warning className="size-8 text-warning" />
         <h2 className="text-lg font-semibold">{this.props.label ?? 'Something broke'}</h2>
         <p className="mono max-w-md text-xs text-muted-foreground">{error.message}</p>
         <Button variant="outline" size="sm" onClick={() => this.setState({ error: null })}>
-          <RotateCcw /> Try again
+          <ArrowCounterClockwise /> Try again
         </Button>
       </div>
     )

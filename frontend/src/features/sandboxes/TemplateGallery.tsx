@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from '@phosphor-icons/react'
 import SpotlightCard from '@/components/fx/SpotlightCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Reveal } from '@/features/observability/Page'
@@ -21,12 +21,12 @@ export function TemplateGallery({ templates, loading, onPick }: Props) {
         <span className="eyebrow">{templates?.length ?? 0} available</span>
       </div>
       <div className="tpl-grid">
-        {loading && Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
+        {loading && Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-sm" />)}
         {templates?.map((t, i) => {
           const Icon = templateIcon(t.icon, t.id)
           return (
             <Reveal key={t.id} i={i}>
-              <SpotlightCard theme={theme} className="tpl-tile" intensity={0.22} spotlightSize={200}>
+              <SpotlightCard theme={theme} className="tpl-tile" intensity={0.18} spotlightSize={200} spotlightColor="rgb(239 35 60 / 16%)">
                 <button type="button" className="tpl-btn" onClick={() => onPick(t.id)} aria-label={`Create from ${t.name}`}>
                   <span className="tpl-icon"><Icon className="size-4" /></span>
                   <span className="tpl-name">{t.name}</span>
