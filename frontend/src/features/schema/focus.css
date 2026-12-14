@@ -4,6 +4,7 @@
 .fc[data-mode="preview"] { border-color: var(--chart-3, #f59e0b); }
 .fc-head { @apply flex items-center gap-2; }
 .fc-head strong { @apply flex-1; }
+.fc-head > svg { @apply size-4 shrink-0; }
 .fc-note { @apply text-muted-foreground; }
 .fc-list { @apply m-0 flex list-none flex-col gap-1.5 p-0; }
 .fc-list li { @apply flex items-start gap-2; }

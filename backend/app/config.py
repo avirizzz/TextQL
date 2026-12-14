@@ -28,9 +28,9 @@ class Settings(BaseSettings):
     # LLM (Groq via init_chat_model)
     groq_api_key: SecretStr | None = None
     llm_model: str = "groq:openai/gpt-oss-120b"
-    llm_model_cheap: str = "groq:llama-3.1-8b-instant"
-    llm_model_fallback: str = "groq:llama-3.3-70b-versatile"
-    vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    llm_model_cheap: str = "groq:openai/gpt-oss-20b"
+    llm_model_fallback: str = "groq:qwen/qwen3.8-27b"
+    vision_model: str = "qwen/qwen3.8-27b"
     prompt_guard_model: str | None = "meta-llama/llama-prompt-guard-2-86m"  # extra injection classifier
     llm_max_tokens: int = 2048
     run_token_budget: int = 60_000
