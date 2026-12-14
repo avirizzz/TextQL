@@ -48,6 +48,7 @@ class TraceRecorder(BaseCallbackHandler):
     """LangChain callback handler + agent-event sink for a single run."""
 
     raise_error = False
+    run_inline = True  # record synchronously, in order, before the run is saved
 
     def __init__(self, root: Path, *, thread_id: str, datasource_id: str, user: str, question: str) -> None:
         self.root, self.t0 = root, time.monotonic()

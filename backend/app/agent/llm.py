@@ -191,7 +191,10 @@ class ModelRouter:
         return primary.with_fallbacks([backup])
 
     def config(self, purpose: str, fallback: bool = False) -> dict[str, Any]:
-        return {"callbacks": [self.tracker], "metadata": {"purpose": purpose,
+        from app.agent.trace_recorder import current_trace  # lazy: avoids an import cycle
+
+        rec = current_trace.get()
+        return {"callbacks": [self.tracker, *([rec] if rec else [])], "metadata": {"purpose": purpose,
                                                            "model": self.model_name(purpose, fallback=fallback)}}
 
     async def _invoke(self, purpose: str, messages: list[BaseMessage], fallback: bool) -> AIMessage:
