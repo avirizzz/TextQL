@@ -19,6 +19,14 @@ export interface SchemaFocus {
   reasons: Record<string, string>
   changes: SchemaChange[]
 }
+/** table -> picked columns; an empty list means the whole table. */
+export type Selection = Record<string, string[]>
+
+export function selectionContext(sel: Selection): string {
+  const parts = Object.entries(sel).map(([t, cols]) => (cols.length ? `${t} (${cols.join(', ')})` : `${t} (whole table)`))
+  return parts.length ? `Regarding ${parts.join('; ')}: ` : ''
+}
+
 const VIEW_KEY = 'textql.schemaView'
 const savedView = (): SchemaView => (localStorage.getItem(VIEW_KEY) === 'er' ? 'er' : 'simple')
 
@@ -71,6 +79,10 @@ interface WorkspaceState {
   activeResultId: number | null
   chartSpec: ChartSpec | null
   highlight: Highlight
+  selection: Selection
+  toggleTable: (t: string) => void
+  toggleColumn: (t: string, c: string) => void
+  clearSelection: () => void
   schemaView: SchemaView
   schemaFocus: SchemaFocus | null
   workbenchTab: WorkbenchTab
@@ -119,6 +131,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   workbenchTab: 'schema',
   schemaView: savedView(),
   schemaFocus: null,
+  selection: {},
   terminalQueue: [],
 
   async loadDatasources() {
@@ -214,6 +227,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ schemaView })
   },
   setSchemaFocus: (schemaFocus) => set({ schemaFocus }),
+  toggleTable(t) {
+    const { [t]: was, ...rest } = get().selection
+    const selection = was && was.length === 0 ? rest : { ...rest, [t]: [] }
+    set({ selection, highlight: { tables: Object.keys(selection), columns: {} } })
+  },
+  toggleColumn(t, c) {
+    const cols = get().selection[t] ?? []
+    const next = cols.includes(c) ? cols.filter((x) => x !== c) : [...cols, c]
+    const selection = { ...get().selection, [t]: next }
+    if (!next.length && cols.includes(c)) delete selection[t]
+    set({ selection, highlight: { tables: Object.keys(selection), columns: Object.fromEntries(Object.entries(selection).filter(([, v]) => v.length)) } })
+  },
+  clearSelection: () => set({ selection: {}, highlight: EMPTY_HIGHLIGHT }),
   setWorkbenchTab: (workbenchTab) => set({ workbenchTab }),
   enqueueTerminal: (item) => set((s) => ({ terminalQueue: [...s.terminalQueue, item], workbenchTab: 'terminal' })),
   drainTerminal() {

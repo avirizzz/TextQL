@@ -4,8 +4,8 @@ import type { TableSchema } from '@/lib/types'
 import type { ChangeKind, CrowFlowEdge, Dir, TableFlowNode, View } from './schemaTypes'
 
 export const NODE_W = 272
-export const SIMPLE_W = 220
-export const SIMPLE_H = 112
+export const SIMPLE_W = 272
+export const SIMPLE_H = 196
 export const HEAD_H = 46
 export const ROW_H = 26
 export const MAX_COLS = 14

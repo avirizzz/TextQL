@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { errorMessage } from '@/lib/http'
 import { cn } from '@/lib/utils'
 import { useActiveRun, useChatStore } from '@/stores/chat'
+import { selectionContext, useWorkspaceStore } from '@/stores/workspace'
+import { SelectionChips } from './SelectionChips'
 import { AttachmentChips } from './AttachmentChips'
 import { Placeholder } from './Placeholder'
 import { ACCEPT, useAttachments } from './useAttachments'
@@ -33,9 +35,11 @@ export function Composer() {
   const canSend = text.trim().length > 0 && !att.uploading
   const submit = async () => {
     if (!canSend) return
-    const message = text.trim()
+    const ws = useWorkspaceStore.getState()
+    const message = selectionContext(ws.selection) + text.trim()
     const refs = att.refs
     setText('')
+    ws.clearSelection()
     att.clear()
     try {
       if (streaming) await cancel() // redirect: stop the current run, then ask the new question
@@ -70,6 +74,7 @@ export function Composer() {
         className={cn('composer', drag && 'is-drag', streaming && 'is-streaming')}
         onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
       >
+        <SelectionChips />
         <AttachmentChips items={att.items} onRemove={att.remove} />
         <div className="composer-field">
           {!text && <Placeholder />}

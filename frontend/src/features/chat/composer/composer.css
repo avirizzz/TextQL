@@ -116,3 +116,8 @@
 @media (prefers-reduced-motion: reduce) {
   .composer.is-streaming::after { animation: none; }
 }
+
+.sel-chips { @apply flex flex-wrap items-center gap-1.5 px-2 pt-2; }
+.sel-chip { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs; border-color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, transparent); }
+.sel-chip svg { @apply size-3; }
+.sel-clear { @apply text-xs text-muted-foreground underline; }
