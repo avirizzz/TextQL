@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Intent = Literal["data_question", "follow_up", "schema_question", "sandbox_write", "research", "shell",
+Intent = Literal["data_question", "follow_up", "schema_question", "sandbox_write", "design_advice", "research", "shell",
                  "smalltalk", "off_topic", "ambiguous", "remember"]
 
 

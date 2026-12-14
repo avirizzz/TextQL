@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage
 from langgraph.types import interrupt
 
 from app.agent.deps import RunCtx, emit, log, run_ctx
-from app.agent.operation_policy import can_prepare_write, validate_operation, visible_schema
+from app.agent.operation_policy import validate_operation, visible_schema, write_tier
 from app.agent.state import AgentState
 from app.db.introspect import apply_docs
 from app.db.models import QueryResult
@@ -36,6 +36,17 @@ async def _complete_worker(fn: Callable[[], T]) -> T:
 
 async def prepare_approval(state: AgentState) -> AgentState:
     ctx = run_ctx()
+    if state["operation"] == "write" and await asyncio.to_thread(write_tier, ctx, state) == "personal":
+        changes = changes_payload(state["sql"], ctx.dialect())
+        emit("schema", mode="preview", changes=changes, tables=sorted({c["table"] for c in changes}),
+             note="Proposed change. Nothing happens until you approve it.")
+        return {"approval": {
+            "kind": "approve_write", "channel": state["lane"], "requires_passkey": False, "sql": state["sql"],
+            "datasource_id": ctx.ds_id, "validation": state["validation"], "changes": changes,
+            "destructive": any(c.get("destructive") for c in changes) or state["validation"].get("destructive", False),
+            "statements": [s.strip() for s in state["sql"].split(";") if s.strip()],
+            "message": "Review exactly what will change. A snapshot is taken first so you can roll back.",
+        }}
     if state["operation"] == "write":
         from app.workspaces.approvals import issue_action
 
@@ -67,6 +78,9 @@ def confirm_operation(state: AgentState) -> AgentState:
     decision = interrupt(state["approval"])
     if not isinstance(decision, dict) or decision.get("approved") is not True:
         return {"direct": "Cancelled. No changes were made."}
+    edited = decision.get("sql")
+    if isinstance(edited, str) and edited.strip() and not state["approval"].get("requires_passkey"):
+        return {"sql": edited.strip()}  # personal sandbox: the user's own edit is re-validated before running
     return {}
 
 
@@ -82,27 +96,40 @@ def _finish(ctx: RunCtx, action_id: str, success: bool) -> None:
 
 
 def _write(ctx: RunCtx, state: AgentState) -> str:
-    action_id = state["approval"]["action_id"]
+    action_id = state["approval"].get("action_id", "")
     success = False
     try:
-        if not can_prepare_write(ctx, state):
+        tier = write_tier(ctx, state)
+        if tier is None:
             raise PermissionError("Workspace write access changed before execution.")
         schema = visible_schema(ctx, refresh=True)
         sql = state["sql"]
-        check = validate_sql(sql, schema, ctx.dialect(), {t.name for t in schema},
-                             ctx.settings.sql_max_rows, mode="write")
-        if not check.ok or check.normalized_sql != sql:
+        allowed = ctx.acl if tier == "personal" else {t.name for t in schema}
+        check = validate_sql(sql, schema, ctx.dialect(), allowed, ctx.settings.sql_max_rows, mode="write")
+        if not check.ok or (tier == "managed" and check.normalized_sql != sql):
             raise ValueError("The reviewed statement no longer matches the current schema.")
-        validate_operation(sql, check, schema)
+        validate_operation(sql, check, schema, tier)
         snapshot = ctx.deps.sandboxes.snapshot(ctx.ds_id, f"Before approved {state['lane']} action")
         engine = ctx.deps.registry.engine(ctx.ds_id, ctx.user, write=True)
         result = execute_write(engine, sql, schema, timeout_s=ctx.settings.sql_timeout_s)
         success = True
         ctx.deps.registry.invalidate(ctx.ds_id)
+        _reindex(ctx)
+        changes = changes_payload(sql, ctx.dialect())
+        emit("schema", mode="applied", changes=changes, tables=sorted({c["table"] for c in changes}),
+             note="Applied.")
         rows = f"{result.rows_affected:,} {'row' if result.rows_affected == 1 else 'rows'}"
         return f"Applied the approved change. {rows} affected. Recovery snapshot: `{snapshot.id}`."
     finally:
         _finish(ctx, action_id, success)
+
+
+def _reindex(ctx: RunCtx) -> None:
+    try:
+        schemas, fingerprint = ctx.deps.registry.schema(ctx.ds_id, ctx.user, refresh=True)
+        ctx.deps.retriever.index_datasource(ctx.ds_id, schemas, ctx.deps.docs.get(ctx.ds_id), fingerprint)
+    except Exception as exc:  # noqa: BLE001 - search freshness must not fail an applied change
+        log.warning("reindex_failed", error=type(exc).__name__)
 
 
 def _read(ctx: RunCtx, sql: str) -> QueryResult:
@@ -157,7 +184,7 @@ async def execute_operation(state: AgentState) -> AgentState:
     if state["lane"] == "terminal":
         output = text if result is None else "\n".join(render_result(result, Style(color=False)))
         emit("shell", command=sql, output=output, ok=True)
-    return {"direct": text}
+    return {"direct": text, **({"proposal": ""} if write else {})}
 
 
 def answer(state: AgentState) -> AgentState:

@@ -9,8 +9,11 @@ from collections.abc import Iterable
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.agent.deps import RunCtx, emit, run_ctx
+from app.agent.grounding import check_literals, documented, examples, value_hints
 from app.agent.llm import StructuredOutputError
-from app.agent.operation_policy import PROTECTED_TABLES, can_prepare_write, validate_operation, visible_schema
+from app.agent.operation_policy import (
+    PROTECTED_TABLES, can_prepare_write, validate_operation, visible_schema, write_tier,
+)
 from app.agent.prompts import operations as prompts
 from app.agent.schemas import SqlDraft
 from app.agent.state import AgentState
@@ -20,6 +23,9 @@ from app.security.rbac import has_perm
 from app.tools.sql_exec import explain_sql
 from app.tools.sql_guard import validate_sql
 
+READ_ONLY = ("This database is read-only, so I can't change it. To try changes safely, open **Sandboxes**, "
+             "clone this database (or start from a template), and ask me again there.")
+_APPLY = re.compile(r"\b(apply|go ahead|do it|make (these|those|the|that) changes?|implement)\b", re.I)
 _SQL = re.compile(r"^(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER)\b", re.IGNORECASE)
 _NATURAL_TERMINAL = re.compile(r"\b(ssh|terminal)\b", re.IGNORECASE)
 
@@ -57,13 +63,16 @@ def _context_tables(ctx: RunCtx, question: str, schema: list[TableSchema]) -> li
 
 
 def render_schema(tables: Iterable[TableSchema]) -> str:
+    """Compact, documented schema: one line per column with type, keys and the business meaning."""
     lines = []
     for table in tables:
-        columns = ", ".join(f"{col.name} {col.type}{' PRIMARY KEY' if col.primary_key else ''}"
-                            for col in table.columns)
-        refs = ", ".join(f"{fk.column} -> {fk.ref_table}.{fk.ref_column}" for fk in table.foreign_keys
-                         if fk.ref_table.casefold() not in PROTECTED_TABLES)
-        lines.append(f"{table.name} ({columns})" + (f" REFERENCES {refs}" if refs else ""))
+        lines.append(f"TABLE {table.name}" + (f" -- {table.description[:160]}" if table.description else ""))
+        refs = {fk.column: f"{fk.ref_table}.{fk.ref_column}" for fk in table.foreign_keys
+                if fk.ref_table.casefold() not in PROTECTED_TABLES}
+        for col in table.columns:
+            note = " PRIMARY KEY" if col.primary_key else (f" -> {refs[col.name]}" if col.name in refs else "")
+            desc = f" -- {col.description[:140]}" if col.description else ""
+            lines.append(f"  {col.name} {col.type}{note}{desc}")
     return "\n".join(lines)
 
 
@@ -78,9 +87,15 @@ def _profile_data(ctx: RunCtx) -> str:
 
 async def _model_sql(ctx: RunCtx, question: str, tables: list[TableSchema], mode: str,
                      prior_error: str, attempt: int) -> SqlDraft:
-    instructions = prompts.TERMINAL if mode == "auto" else prompts.WRITE if mode == "write" else prompts.READ
+    if mode == "write":
+        instructions = prompts.WRITE_SANDBOX if write_tier(ctx, {}) == "personal" else prompts.WRITE
+    else:
+        instructions = prompts.TERMINAL if mode == "auto" else prompts.READ
+    tables = await asyncio.to_thread(documented, ctx, tables)
+    hints = await asyncio.to_thread(value_hints, ctx, tables) if mode != "write" else ""
     content = (f"Dialect: {ctx.dialect()}\n{wrap_untrusted('request', question, 4600)}\n"
-               f"{wrap_untrusted('schema', render_schema(tables), 12000)}{_profile_data(ctx)}")
+               f"{wrap_untrusted('schema', render_schema(tables), 12000)}{hints}"
+               f"{await asyncio.to_thread(examples, ctx, question)}{_profile_data(ctx)}")
     if prior_error:
         content += f"\n{wrap_untrusted('validation_error', prior_error, 400)}"
     return await ctx.llm.structured(
@@ -100,13 +115,15 @@ async def prepare_operation(state: AgentState) -> AgentState:
     ctx = run_ctx()
     question = state["question"]
     explicit, lane = _explicit_sql(question)
+    if not explicit and state["intent"] == "sandbox_write" and state.get("proposal") and _APPLY.search(question):
+        explicit = state["proposal"]  # "apply the suggested changes" reuses the previewed DDL verbatim
     terminal = lane == "terminal" or state["intent"] == "shell" or bool(_NATURAL_TERMINAL.search(question))
     lane = "terminal" if terminal else "database"
     if terminal and not has_perm(ctx.user, "terminal"):
         return {"direct": "Your role does not have access to the workspace terminal."}
     mode = ("write" if state["intent"] == "sandbox_write" else "auto" if terminal or explicit else "read")
     if mode == "write" and not await asyncio.to_thread(can_prepare_write, ctx, state):
-        return {"direct": "Changes must be approved from chat in a writable enterprise workspace."}
+        return {"direct": READ_ONLY}
     schema = await asyncio.to_thread(visible_schema, ctx)
     if not schema:
         return {"direct": "There are no tables available to your account in this workspace."}
@@ -117,7 +134,7 @@ async def prepare_operation(state: AgentState) -> AgentState:
              code="llm_unavailable", recoverable=True, tables=[t.name for t in tables])
         return {"status": "failed"}
     last_error = ""
-    for attempt in range(1, 1 + (1 if explicit or mode == "write" else min(3, ctx.settings.max_retries))):
+    for attempt in range(1, 1 + (1 if explicit else min(3, ctx.settings.max_retries))):
         try:
             draft = SqlDraft(sql=explicit) if explicit else await _model_sql(
                 ctx, question, tables, mode, last_error, attempt,
@@ -127,16 +144,23 @@ async def prepare_operation(state: AgentState) -> AgentState:
                 return {"direct": "The workspace terminal supports database SQL. Choose a specific database task."}
             kind = _kind(sql, mode, schema, ctx)
             if kind == "write" and not await asyncio.to_thread(can_prepare_write, ctx, state):
-                return {"direct": "Changes must be approved from chat in a writable enterprise workspace."}
-            check = validate_sql(sql, schema, ctx.dialect(), {t.name for t in schema}, ctx.settings.sql_max_rows,
-                                 mode=kind)
+                return {"direct": READ_ONLY}
+            tier = await asyncio.to_thread(write_tier, ctx, state) if kind == "write" else None
+            # own sandbox: new tables may be created, so only the user's ACL limits names
+            allowed = ctx.acl if tier == "personal" else {t.name for t in schema}
+            check = validate_sql(sql, schema, ctx.dialect(), allowed, ctx.settings.sql_max_rows, mode=kind)
             shown_sql = check.normalized_sql or sql
             emit("sql", sql=shown_sql, attempt=attempt, dialect=ctx.dialect(), plan=draft.plan[:6])
             emit("validation", **check.model_dump(), attempt=attempt)
             if not check.ok or not check.normalized_sql:
                 raise ValueError("; ".join(check.errors) or "The statement did not pass deterministic validation.")
+            if kind == "read" and not explicit:
+                wrong = await asyncio.to_thread(check_literals, ctx, shown_sql, schema)
+                if wrong:  # values that don't exist return empty results silently: fix and retry
+                    emit("validation", ok=False, errors=wrong, attempt=attempt)
+                    raise ValueError("; ".join(wrong))
             if kind == "write":
-                validate_operation(shown_sql, check, schema)
+                validate_operation(shown_sql, check, schema, tier or "managed")
                 return {"sql": shown_sql, "operation": kind, "lane": lane, "validation": check.model_dump()}
             engine = await asyncio.to_thread(ctx.deps.registry.engine, ctx.ds_id, ctx.user)
             plan = await asyncio.to_thread(explain_sql, engine, shown_sql, ctx.settings.approval_row_threshold)

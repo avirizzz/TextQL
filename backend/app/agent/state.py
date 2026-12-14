@@ -50,6 +50,7 @@ class AgentState(TypedDict, total=False):
     validation: dict[str, Any]
     plan: dict[str, Any]
     approval: dict[str, Any]
+    proposal: str  # last suggested DDL from design advice, applied on request
 
 
 class SqlState(TypedDict, total=False):

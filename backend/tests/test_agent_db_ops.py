@@ -1,0 +1,119 @@
+"""End-to-end agent runs (scripted model, real sandbox): writes, schema changes, advice, value grounding."""
+import json
+import sqlite3
+
+import pytest
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langgraph.checkpoint.memory import InMemorySaver
+
+from app.agent.deps import AgentDeps
+from app.agent.service import AgentService
+from app.bootstrap import build_container
+from app.config import Settings
+from app.core.types import UserCtx
+from app.store import repo
+from app.store.db import session_scope
+
+
+@pytest.fixture
+def env(tmp_path):
+    s = Settings(_env_file=None, groq_api_key=None, prompt_guard_model=None, var_dir=tmp_path / "var")
+    for p in (s.var_dir, s.sandboxes_dir, s.uploads_dir):
+        p.mkdir(parents=True, exist_ok=True)
+    c = build_container(s, use_embeddings=False)
+    with session_scope() as db:
+        uid = repo.create_user(db, "ana", "analyst-password-1", "analyst").id
+    user = UserCtx(id=uid, username="ana", role="analyst")
+    sb = c.sandboxes.create("ana", "shop", "starter")
+    return c, user, sb.id
+
+
+def service(c, *responses):
+    model = FakeListChatModel(responses=[json.dumps(r) if isinstance(r, dict) else r for r in responses])
+    deps = AgentDeps(settings=c.settings, registry=c.registry, retriever=c.retriever, memory=c.memory,
+                     sandboxes=c.sandboxes, docs=c.docs, session_factory=session_scope)
+    return AgentService(deps, InMemorySaver(), model_factory=lambda *a, **k: model)
+
+
+def thread(user, ds):
+    with session_scope() as db:
+        return repo.create_thread(db, user.id, ds).id
+
+
+async def run(agent, tid, user, ds, message=None, resume=None):
+    return [e async for e in agent.astream(thread_id=tid, user=user, datasource_id=ds, message=message, resume=resume)]
+
+
+def by(events, kind):
+    return [e.data for e in events if e.type == kind]
+
+
+def columns(c, ds, table):
+    con = sqlite3.connect(c.sandboxes.db_path(ds))
+    try:
+        return [r[1] for r in con.execute(f"PRAGMA table_info({table})")]
+    finally:
+        con.close()
+
+
+async def test_alter_table_needs_approval_then_applies_with_snapshot(env):
+    c, user, ds = env
+    agent = service(c, {"intent": "sandbox_write", "confidence": 0.95},
+                    {"sql": "ALTER TABLE customers ADD COLUMN loyalty_points INTEGER DEFAULT 0", "plan": ["add"]})
+    tid = thread(user, ds)
+    first = await run(agent, tid, user, ds, "add a loyalty points column to customers")
+    (ask,) = by(first, "interrupt")
+    assert ask["kind"] == "approve_write" and ask["requires_passkey"] is False
+    assert ask["changes"][0]["op"] == "add_column"
+    assert any(e["mode"] == "preview" for e in by(first, "schema"))
+    assert "loyalty_points" not in columns(c, ds, "customers")  # nothing happens before approval
+    done = await run(agent, tid, user, ds, resume={"approved": True})
+    assert "loyalty_points" in columns(c, ds, "customers")
+    assert any(e["mode"] == "applied" for e in by(done, "schema"))
+    assert c.sandboxes.get(ds).snapshots, "a recovery snapshot is taken first"
+
+
+async def test_rejected_write_changes_nothing(env):
+    c, user, ds = env
+    agent = service(c, {"intent": "sandbox_write", "confidence": 0.95},
+                    {"sql": "DELETE FROM orders WHERE status = 'canceled'"})
+    tid = thread(user, ds)
+    await run(agent, tid, user, ds, "remove canceled orders")
+    out = await run(agent, tid, user, ds, resume={"approved": False})
+    assert "No changes" in by(out, "answer")[0]["text"]
+
+
+async def test_design_advice_previews_then_applies_on_request(env):
+    c, user, ds = env
+    ddl = "CREATE TABLE loyalty_tiers (tier_id INTEGER PRIMARY KEY, name TEXT NOT NULL, min_points INTEGER)"
+    agent = service(c, {"intent": "design_advice", "confidence": 0.9},
+                    {"summary": "Plan for a loyalty program.", "suggestions": [{"title": "Add tiers", "why": "Rank members"}],
+                     "proposed_sql": ddl},
+                    {"intent": "sandbox_write", "confidence": 0.9})
+    tid = thread(user, ds)
+    advice = await run(agent, tid, user, ds, "we plan to launch a loyalty program, what should change?")
+    assert "Add tiers" in by(advice, "answer")[0]["text"]
+    assert by(advice, "schema")[0]["changes"][0]["op"] == "add_table"
+    assert "loyalty_tiers" not in columns(c, ds, "sqlite_master") and not columns(c, ds, "loyalty_tiers")
+    ask = await run(agent, tid, user, ds, "apply the suggested changes")
+    assert by(ask, "interrupt")[0]["sql"].startswith("CREATE TABLE loyalty_tiers")
+    await run(agent, tid, user, ds, resume={"approved": True})
+    assert columns(c, ds, "loyalty_tiers") == ["tier_id", "name", "min_points"]
+
+
+async def test_primary_database_refuses_writes(env):
+    c, user, _ = env
+    agent = service(c, {"intent": "sandbox_write", "confidence": 0.95})
+    out = await run(agent, thread(user, "retail"), user, "retail", "delete all orders")
+    assert "read-only" in by(out, "answer")[0]["text"] and not by(out, "interrupt")
+
+
+async def test_wrong_filter_value_is_caught_and_retried(env):
+    c, user, ds = env
+    agent = service(c, {"intent": "data_question", "confidence": 0.95},
+                    {"sql": "SELECT COUNT(*) AS n FROM orders WHERE status = 'fulfilled'"},
+                    {"sql": "SELECT COUNT(*) AS n FROM orders WHERE status = 'paid'"})
+    out = await run(agent, thread(user, ds), user, ds, "how many paid orders?")
+    errors = [v for v in by(out, "validation") if not v["ok"]]
+    assert errors and "stored values" in errors[0]["errors"][0]
+    assert by(out, "result")[0]["rows"][0][0] > 0

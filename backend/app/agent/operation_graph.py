@@ -6,6 +6,7 @@ import asyncio
 from langchain_core.messages import HumanMessage
 from langgraph.graph import END, START, StateGraph
 
+from app.agent.advice import advise
 from app.agent.deps import emit, run_ctx
 from app.agent.execution_nodes import answer, confirm_operation, execute_operation, prepare_approval
 from app.agent.nodes.planning import clarify, route_intent
@@ -64,6 +65,8 @@ def routed(state: AgentState) -> str:
         return "reply" if state.get("clarified") else "clarify"
     if state.get("intent") in {"data_question", "follow_up", "sandbox_write", "shell"}:
         return "prepare"
+    if state.get("intent") == "design_advice":
+        return "advise"
     return "reply"
 
 
@@ -80,13 +83,14 @@ def compile_operations(checkpointer):
     nodes = {
         "ingest": ingest, "route": route, "clarify": clarify, "reply": reply,
         "prepare": prepare_operation, "approval": prepare_approval, "confirm": confirm_operation,
-        "execute": execute_operation, "answer": answer,
+        "execute": execute_operation, "answer": answer, "advise": advise,
     }
     for name, node in nodes.items():
         graph.add_node(name, node)
     graph.add_edge(START, "ingest")
     graph.add_conditional_edges("ingest", lambda s: "answer" if s.get("direct") else "route", ["answer", "route"])
-    graph.add_conditional_edges("route", routed, ["answer", "clarify", "prepare", "reply"])
+    graph.add_conditional_edges("route", routed, ["answer", "clarify", "prepare", "reply", "advise"])
+    graph.add_edge("advise", "answer")
     graph.add_edge("clarify", "route")
     graph.add_edge("reply", "answer")
     graph.add_conditional_edges("prepare", prepared, ["answer", "approval", "execute"])

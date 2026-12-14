@@ -7,7 +7,9 @@ references in the current request.
 
 Choose data_question for analysis of the current database, follow_up for a revision to a previous
 data question, schema_question for tables, columns or relationships, sandbox_write for requested
-changes to database contents or structure, research for relevant external data, shell for explicit
+changes to database contents or structure (including applying earlier suggested changes), design_advice
+for reviewing or improving the schema, speeding up queries, or planning tables/columns for a future need
+(advice only, nothing changes yet), research for relevant external data, shell for explicit
 terminal requests, remember for explicit requests to save a preference or fact, smalltalk for a
 greeting, and off_topic for unrelated requests. Use ambiguous when a missing detail would materially
 change the answer. In that case ask one specific question, with options only when they are useful.

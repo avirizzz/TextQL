@@ -79,6 +79,10 @@ class AgentService:
             raise ApprovalRequired("Choose Approve or Reject to continue.")
         if not approved:
             return Command(resume={"approved": False})
+        if pending["kind"] == "approve_write" and not pending.get("requires_passkey"):
+            submitted = payload.get("sql")
+            edited = submitted.strip() if isinstance(submitted, str) else None
+            return Command(resume={"approved": True, **({"sql": edited[:20_000]} if edited else {})})
         if pending["kind"] == "approve_write":
             from app.workspaces.approvals import consume_action
 
