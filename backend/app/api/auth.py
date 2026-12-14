@@ -1,20 +1,28 @@
 """Login, logout, current user."""
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from slowapi.util import get_remote_address
 
 from app.api.deps import record
 from app.api.schemas import LoginIn
 from app.core.types import UserCtx
-from app.security.auth import authenticate, clear_session_cookies, get_current_user, set_session_cookies, to_ctx
-from app.security.rbac import PERMISSIONS
+from app.security.auth import (
+    authenticate,
+    clear_session_cookies,
+    get_current_user,
+    set_session_cookies,
+    to_ctx,
+)
 from app.security.ratelimit import limiter
+from app.security.rbac import PERMISSIONS
 from app.store.db import session_scope
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login")
-@limiter.limit("5/minute", key_func=lambda r: f"login:{get_remote_address(r)}")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def login(request: Request, response: Response, body: LoginIn) -> dict:
     with session_scope() as s:
         user = authenticate(s, body.username, body.password)
@@ -47,5 +55,5 @@ def logout(request: Request) -> Response:
 
 
 @router.get("/me")
-def me(user: UserCtx = Depends(get_current_user)) -> dict:
+def me(user: Annotated[UserCtx, Depends(get_current_user)]) -> dict:
     return {"user": user.model_dump(), "permissions": sorted(PERMISSIONS.get(user.role, set()))}

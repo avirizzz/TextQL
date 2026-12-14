@@ -73,13 +73,16 @@ def index_datasource(c: Container, ds_id: str, user: UserCtx = SYSTEM_USER) -> b
     return c.retriever.index_datasource(ds_id, schemas, c.docs.get(ds_id), fingerprint)
 
 
-def index_primaries(c: Container) -> None:
+def index_primaries(c: Container) -> bool:
+    ready = True
     for ds in c.registry.list(SYSTEM_USER):
         if ds.kind == "primary":
             try:
                 index_datasource(c, ds.id)
-            except Exception as exc:  # one bad source must not block startup
-                log.warning("index_failed", ds=ds.id, error=str(exc))
+            except Exception as exc:  # noqa: BLE001 - one bad source must not block startup
+                ready = False
+                log.warning("index_failed", ds=ds.id, error=type(exc).__name__)
+    return ready
 
 
 @asynccontextmanager

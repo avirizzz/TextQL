@@ -29,7 +29,7 @@ export function TerminalToolbar({ status, datasource, fontSize, onReconnect, onC
       </span>
       <span className="term-ds" title={datasource?.description}>
         <Database className="size-3" />
-        <span className="truncate">{datasource?.name ?? 'no datasource'}</span>
+        <span className="truncate">{datasource?.name ?? (status === 'connected' ? 'Local shell' : 'No connection')}</span>
         {datasource && <span className="term-kind">{datasource.kind}</span>}
       </span>
       <span className="flex-1" />

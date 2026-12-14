@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from app.db.models import QueryResult
-from app.shell.ansi import Style
+from app.shell.ansi import Style, clean_input
 
 MAX_DISPLAY_ROWS = 200
 MAX_OUTPUT_BYTES = 64 * 1024
@@ -72,7 +72,8 @@ def _expanded(res: QueryResult, rows: list[list[Any]], st: Style) -> list[str]:
 
 def render_result(res: QueryResult, st: Style, *, mode: str = "table", expanded: bool = False,
                   width: int = 120, show_time: bool = False) -> list[str]:
-    rows = res.rows[:MAX_DISPLAY_ROWS]
+    res = res.model_copy(update={"columns": [clean_input(c) for c in res.columns]})
+    rows = [[clean_input(v) if isinstance(v, str) else v for v in row] for row in res.rows[:MAX_DISPLAY_ROWS]]
     if mode == "csv":
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")

@@ -6,8 +6,8 @@ import type { SocketStatus } from './shellSocket'
 import { TerminalSession } from './session'
 import { loadFontSize } from './xtermTheme'
 
-const tableNames = () => {
-  const { activeDatasourceId: id, schemaByDs } = useWorkspaceStore.getState()
+const tableNames = (id: string | null) => {
+  const { schemaByDs } = useWorkspaceStore.getState()
   return id ? (schemaByDs[id]?.tables.map((t) => t.name) ?? []) : []
 }
 
@@ -16,13 +16,19 @@ export function useTerminalSession(containerRef: RefObject<HTMLDivElement | null
   const user = useSessionStore((s) => s.user?.username ?? 'anon')
   const queue = useWorkspaceStore((s) => s.terminalQueue)
   const [status, setStatus] = useState<SocketStatus>('connecting')
+  const [connectedId, setConnectedId] = useState<string | null>(null)
   const [fontSize, setFontSize] = useState(loadFontSize)
   const sessionRef = useRef<TerminalSession | null>(null)
 
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
-    const s = new TerminalSession(el, { user, fontSize: loadFontSize(), tables: tableNames, onStatus: setStatus })
+    const s = new TerminalSession(el, {
+      user, fontSize: loadFontSize(), tables: tableNames, onStatus: setStatus, onDatasource: (id) => {
+        setConnectedId(id)
+        if (id && !useWorkspaceStore.getState().schemaChecks[id]) void useWorkspaceStore.getState().loadSchema(id)
+      },
+    })
     sessionRef.current = s
     return () => {
       s.dispose()
@@ -58,5 +64,5 @@ export function useTerminalSession(containerRef: RefObject<HTMLDivElement | null
   }, [])
   const focus = useCallback(() => sessionRef.current?.focus(), [])
 
-  return { status, fontSize, reconnect, clear, copyAll, bumpFont, focus }
+  return { status, connectedId, fontSize, reconnect, clear, copyAll, bumpFont, focus }
 }

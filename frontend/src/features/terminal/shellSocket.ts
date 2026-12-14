@@ -2,6 +2,7 @@ export type SocketStatus = 'connecting' | 'connected' | 'disconnected'
 export interface ServerMsg {
   type: 'output' | 'prompt' | 'exit'
   data?: string
+  datasource?: string | null
 }
 interface Callbacks {
   status: (s: SocketStatus) => void
@@ -13,6 +14,7 @@ interface Callbacks {
 const FATAL = new Set([1008, 4401, 4403])
 const PING_MS = 25_000
 const MAX_BACKOFF_MS = 15_000
+const MAX_RECONNECT_ATTEMPTS = 5
 
 /** WebSocket to /ws/terminal with ping keep-alive and exponential-backoff reconnect. */
 export class ShellSocket {
@@ -69,20 +71,21 @@ export class ShellSocket {
 
   private open() {
     this.teardown()
-    if (!this.ds) return this.cb.status('disconnected')
     this.cb.status('connecting')
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-    const ws = new WebSocket(`${proto}://${location.host}/ws/terminal?ds=${encodeURIComponent(this.ds)}`)
+    const query = this.ds ? `?ds=${encodeURIComponent(this.ds)}` : ''
+    const ws = new WebSocket(`${proto}://${location.host}/ws/terminal${query}`)
     this.ws = ws
     ws.onopen = () => {
-      this.attempts = 0
       this.cb.status('connected')
       this.cb.open()
       this.ping = window.setInterval(() => this.send({ type: 'ping' }), PING_MS)
     }
     ws.onmessage = (ev) => {
       try {
-        this.cb.message(JSON.parse(String(ev.data)) as ServerMsg)
+        const msg = JSON.parse(String(ev.data)) as ServerMsg
+        if (msg.type === 'prompt') this.attempts = 0
+        this.cb.message(msg)
       } catch {
         /* ignore malformed frame */
       }
@@ -91,7 +94,11 @@ export class ShellSocket {
       if (this.ws !== ws) return
       window.clearInterval(this.ping)
       this.cb.status('disconnected')
-      if (this.stopped || FATAL.has(ev.code)) return
+      if (this.stopped) return
+      if (FATAL.has(ev.code) || ev.code === 1003 || ev.code === 1009 || this.attempts >= MAX_RECONNECT_ATTEMPTS) {
+        this.cb.message({ type: 'output', data: `\r\n${ev.reason || 'Cannot open the terminal. Use Reconnect to try again.'}\r\n` })
+        return
+      }
       const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** this.attempts++)
       this.retry = window.setTimeout(() => this.open(), delay)
     }

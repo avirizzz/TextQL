@@ -9,6 +9,7 @@ from typing import Any
 
 from app.config import Settings, get_settings
 from app.core.types import Datasource, UserCtx
+from app.retrieval.docs import SchemaDocs
 from app.shell import commands as cmd
 from app.shell import sqlflow
 from app.shell.ansi import CLEAR, Style, clean_input
@@ -17,17 +18,18 @@ from app.shell.render import MAX_OUTPUT_BYTES, MODES
 from app.shell.ssh import handshake, motd
 from app.shell.trace import trace_lines
 
-MAX_LINE = 4000
+MAX_LINE, MAX_QUERY_CHARS = 4000, 16_000
 AuditFn = Callable[[str, dict[str, Any]], None]
-
 
 class ShellSession:
     def __init__(self, user: UserCtx, registry: Any, sandboxes: Any, agent: Any | None = None,
                  ds_id: str | None = None, *, on_audit: AuditFn | None = None,
-                 settings: Settings | None = None, plain: bool = False, agent_mode: bool = False) -> None:
+                 settings: Settings | None = None, plain: bool = False, agent_mode: bool = False,
+                 docs: dict[str, SchemaDocs] | None = None) -> None:
         self.user, self.registry, self.sandboxes, self.agent = user, registry, sandboxes, agent
         self.on_audit = on_audit
         self.settings = settings or get_settings()
+        self.docs = docs or {}
         self.agent_mode = agent_mode
         self.st = Style(not plain)
         self.nl = "\n" if plain else "\r\n"
@@ -38,14 +40,13 @@ class ShellSession:
         self.pending: dict[str, Any] | None = None
         self.closed = False
 
-    # ---- public API
     def banner(self) -> str:
         if self.ds:
             lines = handshake(self.ds, self.user, self.st) + motd(self.ds, self.user, self._ntables(), self.st)
         else:
             lines = [self.st.bold("TextQL shell") + self.st.dim("  (simulated SSH + psql/sqlite3 session)"),
-                     f"Logged in as {self.st.green(self.user.username)}. Try {self.st.cyan('ls')} then "
-                     f"{self.st.cyan('ssh ' + self.user.username + '@<datasource>')}; 'help' lists commands.", ""]
+                     (f"Logged in as {self.st.green(self.user.username)}. Try {self.st.cyan('ls')} then "
+                      f"{self.st.cyan('ssh ' + self.user.username + '@<datasource>')}; 'help' lists commands."), ""]
         return self.nl.join(lines) + self.nl
 
     def prompt(self) -> str:
@@ -68,7 +69,8 @@ class ShellSession:
 
     async def run_command(self, command: str) -> str:
         child = ShellSession(self.user, self.registry, self.sandboxes, None, self.ds.id if self.ds else None,
-                             on_audit=self.on_audit, settings=self.settings, plain=True, agent_mode=True)
+                             on_audit=self.on_audit, settings=self.settings, plain=True, agent_mode=True,
+                             docs=self.docs)
         out: list[str] = []
         for ln in (command[: MAX_LINE * 5].splitlines() or [""])[:50]:
             out += [c async for c in child.handle(ln)]
@@ -79,13 +81,12 @@ class ShellSession:
             text = text.encode()[:MAX_OUTPUT_BYTES].decode(errors="ignore") + "\n-- output truncated at 64 KB"
         return text
 
-    # ---- internals
     def audit(self, action: str, **detail: Any) -> None:
         if self.on_audit:
             try:
                 self.on_audit(action, {"ds": self.ds.id if self.ds else None, "agent": self.agent_mode,
                                        **sqlflow.fmt_audit(detail)})
-            except Exception:  # noqa: BLE001 - auditing must not break the shell
+            except Exception:  # noqa: BLE001, S110 - optional callback must not break the shell
                 pass
 
     def _ntables(self) -> int:
@@ -109,6 +110,9 @@ class ShellSession:
             if line == "\\r":
                 self.buf.clear()
                 yield self.st.dim("Query buffer reset.")
+            elif sum(len(part) + 1 for part in self.buf) + len(line) > MAX_QUERY_CHARS:
+                self.buf.clear()
+                yield self.st.red(f"ERROR:  query buffer cleared (max {MAX_QUERY_CHARS} characters)")
             else:
                 self.buf.append(line)
                 if line.endswith(";"):
@@ -116,7 +120,7 @@ class ShellSession:
                     async for out in sqlflow.run_statement(self, sql):
                         yield out
             return
-        if not line:
+        if not line or line == "\\r":
             return
         self.history = (self.history + [line])[-200:]
         self.audit("shell.command", line=line)

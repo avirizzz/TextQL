@@ -1,5 +1,6 @@
 # TextQL dev commands
 PY := backend/.venv/bin/python
+BACKEND_PORT ?= 8000
 
 .PHONY: setup seed dev backend frontend test lint evals evals-offline dialects-up dialects-down
 
@@ -17,10 +18,10 @@ dev:  ## backend :8000 + frontend :5173
 	@trap 'kill 0' INT TERM; $(MAKE) backend & $(MAKE) frontend & wait
 
 backend:
-	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+	cd backend && .venv/bin/uvicorn app.main:app --reload --port $(BACKEND_PORT) --ws-max-size 32768 --ws-max-queue 8 $(if $(wildcard backend/.env),--env-file .env)
 
 frontend:
-	cd frontend && npm run dev
+	cd frontend && TEXTQL_BACKEND_PORT=$(BACKEND_PORT) npm run dev
 
 test:
 	cd backend && .venv/bin/pytest -q

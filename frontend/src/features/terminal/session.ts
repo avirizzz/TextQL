@@ -10,7 +10,8 @@ import { FONT_FAMILY, MAX_FONT, MIN_FONT, saveFontSize, termOptions } from './xt
 export interface SessionOptions {
   user: string
   fontSize: number
-  tables: () => string[]
+  tables: (ds: string | null) => string[]
+  onDatasource: (ds: string | null) => void
   onStatus: (s: SocketStatus) => void
 }
 
@@ -25,6 +26,7 @@ export class TerminalSession {
   private socket: ShellSocket
   private observer: ResizeObserver
   private ds: string | null = null
+  private shellDs: string | null = null
   private wasConnected = false
 
   private container: HTMLElement
@@ -43,8 +45,8 @@ export class TerminalSession {
       this.term,
       {
         submit: (line) => this.socket.send({ type: 'input', data: line }),
-        interrupt: () => this.socket.send({ type: 'input', data: '' }),
-        tables: opts.tables,
+        interrupt: () => this.socket.send({ type: 'input', data: '\\r' }),
+        tables: () => opts.tables(this.shellDs),
         historyChanged: (lines) => saveHistory(opts.user, lines),
       },
       loadHistory(opts.user),
@@ -66,6 +68,7 @@ export class TerminalSession {
   connect(ds: string | null) {
     if (this.ds && this.ds !== ds) this.term.reset()
     this.ds = ds
+    this.setShellDatasource(null)
     this.socket.connect(ds)
   }
 
@@ -123,11 +126,17 @@ export class TerminalSession {
     }
   }
 
+  private setShellDatasource(ds: string | null) {
+    this.shellDs = ds
+    this.opts.onDatasource(ds)
+  }
+
   private onStatus(s: SocketStatus) {
     this.opts.onStatus(s)
     if (s === 'connected') this.wasConnected = true
     else if (s === 'disconnected' && this.wasConnected) {
       this.wasConnected = false
+      this.setShellDatasource(null)
       this.editor.reset()
       this.term.write(`\r\n${DIM}[connection lost]${RESET}\r\n`)
     }
@@ -135,7 +144,10 @@ export class TerminalSession {
 
   private onMessage(m: ServerMsg) {
     if (m.type === 'output') this.term.write(m.data ?? '')
-    else if (m.type === 'prompt') this.editor.showPrompt(m.data ?? '')
+    else if (m.type === 'prompt') {
+      this.setShellDatasource(m.datasource ?? null)
+      this.editor.showPrompt(m.data ?? '')
+    }
     else if (m.type === 'exit') {
       this.socket.stop()
       this.editor.reset()

@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Any
 import sqlglot
 from sqlglot import exp
 
+from app.db.introspect import apply_docs
+from app.security.pii import guess_pii_columns, mask_rows, redact_text
 from app.security.rbac import allowed_tables
 from app.shell.render import render_result
 from app.tools.sql_exec import execute_write, run_sql
@@ -15,9 +17,6 @@ from app.tools.sql_guard import validate_sql
 
 if TYPE_CHECKING:
     from app.shell.session import ShellSession
-
-ROW_CAP = 1000
-
 
 def hint(msg: str) -> str:
     low = msg.lower()
@@ -55,7 +54,7 @@ async def run_statement(s: ShellSession, sql: str) -> AsyncIterator[str]:
         return
     try:
         engine = s.registry.engine(ds.id, s.user)
-        res = await asyncio.to_thread(run_sql, engine, sql, schema, max_rows=ROW_CAP,
+        res = await asyncio.to_thread(run_sql, engine, sql, schema, max_rows=s.settings.sql_max_rows,
                                       timeout_s=s.settings.sql_timeout_s, allowed_tables=allowed)
     except Exception as exc:  # noqa: BLE001 - shown as a SQL error
         for line in error_lines(s, _msg(exc)):
@@ -63,6 +62,11 @@ async def run_statement(s: ShellSession, sql: str) -> AsyncIterator[str]:
         s.audit("shell.sql", sql=sql, ok=False)
         return
     s.audit("shell.sql", sql=sql, ok=True, rows=res.row_count, ms=res.elapsed_ms)
+    if s.settings.pii_masking and s.user.role != "admin":
+        docs = s.docs.get(ds.id)
+        tagged = {col.name for table in apply_docs(schema, docs.tables) for col in table.columns if col.pii} if docs else set()
+        masked = mask_rows(res.columns, res.rows, tagged.union(guess_pii_columns(res.columns)))
+        res.rows = [[redact_text(v) if isinstance(v, str) else v for v in row] for row in masked]
     for line in render_result(res, s.st, mode=s.mode, expanded=s.expanded, show_time=s.timer):
         yield line
 

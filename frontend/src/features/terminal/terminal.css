@@ -37,7 +37,3 @@
 .term-host .xterm-viewport {
   scrollbar-width: thin;
 }
-.term-empty {
-  @apply absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground;
-  background: #060607;
-}
