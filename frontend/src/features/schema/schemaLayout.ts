@@ -5,14 +5,20 @@ import type { ChangeKind, CrowFlowEdge, Dir, TableFlowNode, View } from './schem
 
 export const NODE_W = 272
 export const SIMPLE_W = 272
-export const SIMPLE_H = 196
+
 export const HEAD_H = 46
 export const ROW_H = 26
 export const MAX_COLS = 14
 
+/** Simple card: title + description + one row per shown field (+ overflow line) + meta line. */
+export function simpleHeight(t: TableSchema) {
+  const fk = new Set(t.foreign_keys.map((f) => f.column))
+  const n = t.columns.filter((c) => !c.primary_key && !fk.has(c.name)).length
+  return 92 + Math.min(n, 6) * 24 + (n > 6 ? 20 : 0) + 22
+}
 export const nodeWidth = (view: View) => (view === 'simple' ? SIMPLE_W : NODE_W)
 export const nodeHeight = (t: TableSchema, view: View = 'er') =>
-  view === 'simple' ? SIMPLE_H : HEAD_H + Math.min(t.columns.length, MAX_COLS) * ROW_H + (t.columns.length > MAX_COLS ? ROW_H : 0) + 8
+  view === 'simple' ? simpleHeight(t) : HEAD_H + Math.min(t.columns.length, MAX_COLS) * ROW_H + (t.columns.length > MAX_COLS ? ROW_H : 0) + 8
 
 export function buildEdges(tables: TableSchema[], view: View = 'er'): CrowFlowEdge[] {
   const names = new Set(tables.map((t) => t.name))

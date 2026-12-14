@@ -1,4 +1,5 @@
 // Pure reducer for live agent runs + side effects that make the workbench react to events.
+import { queryClient } from '@/lib/queryClient'
 import type { AgentEvent, ChartSpec, ErrorData, InterruptData, UsageData } from '@/lib/types'
 import { useWorkspaceStore } from './workspace'
 
@@ -87,18 +88,24 @@ export function syncWorkspace(threadId: string, ev: AgentEvent) {
       if (spec) ws.setChartSpec(spec)
       break
     }
-    case 'tables':
-      ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
-      ws.setSchemaFocus({ mode: 'focus', note: '', reasons: ev.data.reasons ?? {}, changes: [] })
-      ws.setWorkbenchTab('schema')
+    case 'validation':
+      // Highlight only the tables the final SQL really uses (retrieved candidates stay as chips in chat)
+      if (ev.data.ok && ev.data.tables?.length && ws.schemaFocus?.mode !== 'preview') {
+        ws.setHighlight({ tables: ev.data.tables, columns: {} })
+        ws.setSchemaFocus({ mode: 'focus', note: '', reasons: {}, changes: [] })
+      }
       break
-    case 'schema':
+    case 'schema': {
+      const applied = ev.data.mode === 'applied'
       ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
       ws.setSchemaFocus({
-        mode: ev.data.mode, note: ev.data.note ?? '', reasons: ev.data.reasons ?? {}, changes: ev.data.changes ?? [],
+        mode: ev.data.mode, note: ev.data.note ?? '', reasons: ev.data.reasons ?? {},
+        changes: applied ? [] : ev.data.changes ?? [],
       })
+      if (applied) void queryClient.invalidateQueries({ queryKey: ['schema', ws.activeDatasourceId] })
       ws.setWorkbenchTab('schema')
       break
+    }
     case 'shell':
       if (ev.data.command) ws.enqueueTerminal({ command: ev.data.command, output: ev.data.output })
       break

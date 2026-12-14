@@ -22,7 +22,7 @@ export interface SchemaChange {
 }
 /** Agent pointing at the diagram: `focus` = where the data lives, `preview` = what a statement would change. */
 export interface SchemaData {
-  mode: 'focus' | 'preview'
+  mode: 'focus' | 'preview' | 'applied'
   tables: string[]
   columns?: Record<string, string[]>
   reasons?: Record<string, string>

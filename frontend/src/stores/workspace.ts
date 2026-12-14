@@ -14,7 +14,7 @@ export interface ShellReplay { command: string; output?: string }
 export type SchemaView = 'er' | 'simple'
 /** What the agent is pointing at on the diagram: an explanation plus any proposed schema changes. */
 export interface SchemaFocus {
-  mode: 'focus' | 'preview'
+  mode: 'focus' | 'preview' | 'applied'
   note: string
   reasons: Record<string, string>
   changes: SchemaChange[]

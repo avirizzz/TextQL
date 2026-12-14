@@ -1,19 +1,14 @@
 @reference "@/index.css";
 /* Agent focus card + simple-view nodes and edges. */
-.fc { @apply absolute left-3 top-14 z-10 flex max-h-[55%] w-72 flex-col gap-2 overflow-auto rounded-xl border p-3 text-sm; }
-.fc[data-mode="preview"] { border-color: var(--chart-3, #f59e0b); }
-.fc-head { @apply flex items-center gap-2; }
-.fc-head strong { @apply flex-1; }
-.fc-head > svg { @apply size-4 shrink-0; }
-.fc-note { @apply text-muted-foreground; }
-.fc-list { @apply m-0 flex list-none flex-col gap-1.5 p-0; }
-.fc-list li { @apply flex items-start gap-2; }
-.fc-list li svg { @apply mt-0.5 size-4 shrink-0; }
-.fc-list em { @apply text-muted-foreground not-italic; }
-.fc-list li[data-tone="good"] svg { color: #22c55e; }
-.fc-list li[data-tone="bad"] svg { color: #ef4444; }
-.fc-list li[data-tone="neutral"] svg { color: #f59e0b; }
-.fc-foot { @apply text-xs text-muted-foreground; }
+.fbar { @apply absolute bottom-3 left-1/2 z-10 flex max-w-[70%] -translate-x-1/2 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs shadow-sm; }
+.fbar-ico { @apply size-4 shrink-0; }
+.fbar-text { @apply min-w-0 truncate text-muted-foreground; }
+.fbar-x { @apply ml-1 grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent; }
+.fbar[data-tone="info"] .fbar-ico { color: var(--primary); }
+.fbar[data-tone="warn"] { border-color: #f59e0b; } .fbar[data-tone="warn"] .fbar-ico { color: #f59e0b; }
+.fbar[data-tone="bad"] { border-color: #ef4444; } .fbar[data-tone="bad"] .fbar-ico { color: #ef4444; }
+.fbar[data-tone="good"] { border-color: #22c55e; } .fbar[data-tone="good"] .fbar-ico { color: #22c55e; }
+.fbar-more { @apply m-0 list-disc pl-4 text-xs; }
 
 .sn-node { @apply relative w-[272px] rounded-2xl border bg-card p-3 shadow-sm transition; }
 .sn-node:hover { border-color: var(--foreground); }
@@ -44,11 +39,14 @@
 .er-col[data-chg="removed"] { background: #ef444422; text-decoration: line-through; }
 .er-col[data-chg="altered"] { background: #f59e0b22; }
 
-.sn-fields { @apply m-0 mt-2 flex list-none flex-wrap gap-1 p-0; }
-.sn-chip { @apply inline-flex cursor-pointer items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-[11px] transition; }
-.sn-chip svg { @apply size-3 text-muted-foreground; }
-.sn-chip:hover { border-color: var(--foreground); }
-.sn-chip[data-on] { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 14%, transparent); }
-.sn-chip[data-chg="added"] { border-color: #22c55e; }
-.sn-chip[data-chg="removed"] { border-color: #ef4444; text-decoration: line-through; }
-.sn-more { @apply px-1 text-[11px] text-muted-foreground; }
+.sn-rows { @apply m-0 mt-2 flex list-none flex-col overflow-hidden rounded-lg border p-0; }
+.sn-rows li + li { @apply border-t; }
+.sn-row { @apply flex h-6 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-2 text-left text-[11.5px]; }
+.sn-row:hover { background: var(--accent); }
+.sn-row[data-on] { background: color-mix(in oklab, var(--primary) 14%, transparent); font-weight: 600; }
+.sn-row[data-chg="added"] { background: #22c55e1f; }
+.sn-row[data-chg="removed"] { background: #ef44441f; text-decoration: line-through; }
+.sn-row-ico { @apply size-3.5 shrink-0 text-muted-foreground; }
+.sn-row-name { @apply min-w-0 flex-1 truncate; }
+.sn-row-kind { @apply shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground; }
+.sn-more { @apply border-t px-2 py-0.5 text-[10.5px] text-muted-foreground; }

@@ -19,6 +19,7 @@ interface Props { initial: TableFlowNode[]; edges: CrowFlowEdge[]; dir: Dir }
 
 export function SchemaFlow({ initial, edges, dir }: Props) {
   const hl = useWorkspaceStore((s) => s.highlight)
+  const picking = useWorkspaceStore((s) => Object.keys(s.selection).length > 0)
   const [nodes, , onNodesChange] = useNodesState(initial)
   const { fitView } = useReactFlow()
 
@@ -46,9 +47,9 @@ export function SchemaFlow({ initial, edges, dir }: Props) {
 
   // Bring highlighted tables into view when the agent points at them.
   useEffect(() => {
-    if (!hl.tables.length) return
+    if (!hl.tables.length || picking) return  // never move the canvas under the user's cursor while they pick
     void fitView({ nodes: hl.tables.map((id) => ({ id })), padding: 0.4, duration: 450, maxZoom: 1.1 })
-  }, [hl.tables, fitView])
+  }, [hl.tables, picking, fitView])
 
   return (
     <ReactFlow

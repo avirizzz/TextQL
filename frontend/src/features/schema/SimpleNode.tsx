@@ -7,17 +7,18 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { CHANGE_LABEL, humanize } from './schemaChanges'
 import type { TableFlowNode } from './schemaTypes'
 
-const MAX_FIELDS = 8
+export const MAX_FIELDS = 6
 
-function kindOf(type: string) {
+function kindOf(type: string, name: string) {
   const t = type.toLowerCase()
+  if (/(_at|_on|_date|date|_time)$/i.test(name)) return { Icon: CalendarBlank, label: 'date' }
   if (/int|real|num|dec|float|double|money/.test(t)) return { Icon: Hash, label: 'number' }
   if (/date|time/.test(t)) return { Icon: CalendarBlank, label: 'date' }
   return { Icon: TextAa, label: 'text' }
 }
 
 function SimpleNodeImpl({ data, selected }: NodeProps<TableFlowNode>) {
-  const { table, emphasis, change, colChanges, links } = data
+  const { table, emphasis, change, colChanges, links, hiCols } = data
   const picked = useWorkspaceStore((s) => s.selection[table.name])
   const toggleTable = useWorkspaceStore((s) => s.toggleTable)
   const toggleColumn = useWorkspaceStore((s) => s.toggleColumn)
@@ -36,20 +37,22 @@ function SimpleNodeImpl({ data, selected }: NodeProps<TableFlowNode>) {
         {change && <span className="sn-tag" data-change={change}>{CHANGE_LABEL[change]}</span>}
       </button>
       <p className="sn-desc">{table.description || `Holds ${fields.length} kinds of information`}</p>
-      <ul className="sn-fields nodrag nowheel">
+      <ul className="sn-rows nodrag nowheel" aria-label={`Fields of ${humanize(table.name)}`}>
         {shown.map((c) => {
-          const { Icon, label } = kindOf(c.type)
+          const { Icon, label } = kindOf(c.type, c.name)
           return (
             <li key={c.name}>
-              <button type="button" className="sn-chip" data-on={picked?.includes(c.name) || undefined} data-chg={colChanges[c.name]}
-                title={`${c.description || humanize(c.name)} · ${label} · click to ask about this`}
-                aria-pressed={picked?.includes(c.name) ?? false} onClick={() => toggleColumn(table.name, c.name)}>
-                <Icon /> {humanize(c.name)}
+              <button type="button" className="sn-row" data-on={picked?.includes(c.name) || hiCols.includes(c.name) || undefined} data-chg={colChanges[c.name]}
+                title={c.description || 'Click to ask about this field'} aria-pressed={picked?.includes(c.name) ?? false}
+                onClick={() => toggleColumn(table.name, c.name)}>
+                <Icon className="sn-row-ico" />
+                <span className="sn-row-name">{humanize(c.name)}</span>
+                <span className="sn-row-kind">{label}</span>
               </button>
             </li>
           )
         })}
-        {fields.length > MAX_FIELDS && <li className="sn-more">+{fields.length - MAX_FIELDS} more</li>}
+        {fields.length > MAX_FIELDS && <li className="sn-more">+{fields.length - MAX_FIELDS} more fields (see ER view)</li>}
       </ul>
       <p className="sn-meta">
         {table.row_count != null && <span className="num">{table.row_count.toLocaleString()} records</span>}
