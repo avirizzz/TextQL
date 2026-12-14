@@ -207,6 +207,12 @@ Origin. The API must add `SlowAPIMiddleware` + the slowapi exception handler for
 #   strings, truncated to 4k chars; each tool checks rbac (web/shell need "ask"/"terminal").
 ```
 
+**B3b as built:** `describe_image` returns text already wrapped by `wrap_untrusted`; `web_search` items carry
+`flags`; `fetch_page` returns `WebPage` (FetchResult + flags, wrapped text). `ToolContext(user, ds_id, registry,
+retriever, settings, shell_runner=None, memory=None, question="", chart_preference="auto", last_result=None)`;
+`run_sql` stores its result in `ctx.last_result` for `compute`/`make_chart`. Tool errors return `{"error": ...}` JSON.
+Extras: `documents.sanitize_identifiers`, `uploads.metadata(user_id, id)`, `UploadError`, `MultimodalUnavailable`.
+
 ## 6. Agent (`app/agent/*`) — task B3a (critical)
 ```python
 # app/agent/deps.py
