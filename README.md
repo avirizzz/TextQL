@@ -1,32 +1,74 @@
 # TextQL
 
-Agentic text-to-SQL platform built with LangChain and LangGraph: ask a question in plain English and get a
-validated, read-only SQL query, the results, a chart and an explanation.
+Ask your data in plain English. TextQL finds the right tables, writes SQL, checks it with deterministic code,
+fixes its own mistakes, runs it read-only, and shows the answer, a chart, the SQL, and **where it all lives on a
+diagram of your database**.
 
-The frontend, database components, FastAPI entry point, and browser terminal are built. The workspace agent supports reads and approved single-record changes. Additional APIs and the evaluation runner are in progress. See [the handoff](docs/HANDOFF.md) for the current status
-and [the plan](docs/PLAN.md) for task ownership.
+- **See your database.** The schema diagram is always open: a plain-language *Simple* view for non-technical
+  people and a full *ER* view. Click a table or specific fields, then ask about exactly those.
+- **The agent points.** For any question it highlights the tables it used; for a change request it shows what
+  would be added, removed or altered, before anything happens.
+- **Safe by construction.** Primary databases are read-only (read-only connection, SQLite authorizer, sqlglot
+  check, timeout, row cap). Writes happen only in isolated **Sandboxes**, and each one needs your approval.
+- **Sandboxes.** Create a scratch database from a template (including an editable starter), clone one, or import
+  `.sql` / `.sqlite` / `.csv` / `.xlsx`. Snapshots let you roll back.
+- **SSH into a database (simulated).** A terminal tab behaves like an SSH + psql session; the agent can run
+  commands there too. It is a sandboxed simulation, never a real SSH server.
+- **Dialects.** SQLite executes. Generated SQL can be transpiled to Postgres/MySQL and, with the optional
+  containers, tested with a live `EXPLAIN`.
 
-In **Database Workspace**, select a database to see its dialect, access mode, and schema. Search for a table
-or a column, then choose **Inspect** for column details, foreign keys, and a row preview. From a table, open
-its ER diagram or load a sample `SELECT` into the SQL editor. The workbench keeps a separate draft for each
-database while you are signed in, and reopening a conversation selects its original database.
-On narrow screens, use the **Chat** and **Workbench** buttons to give each view the full available width.
+## Architecture
 
-For local setup, run `make setup` and `make dev`. In the workbench, open **Terminal** to connect to the selected
-database. Try `.tables`, `exit`, then `ls` to see available workspace IDs and `ssh <user>@<id>` to connect.
+```mermaid
+flowchart LR
+  UI[React UI<br/>chat · diagram · SQL workbench · terminal] -- SSE / REST / WS --> API[FastAPI<br/>auth · CSRF · RBAC · audit]
+  API --> AG[LangGraph agent<br/>ingest → route → prepare → approve → execute → answer]
+  AG --> LLM[Groq via init_chat_model<br/>cheap · strong · fallback]
+  AG --> RET[Retrieval<br/>BM25 + Chroma · glossary · verified SQL]
+  AG --> G[SQL guard<br/>sqlglot · read-only · timeout · row cap]
+  G --> DB[(Primary DBs<br/>read-only)]
+  G --> SBX[(Sandboxes<br/>approved writes + snapshots)]
+  AG --> MEM[(Checkpoints · memory · app store)]
+```
 
-The default catalog contains **Workforce Management** and **Client Operations**. It stores the new workspaces
-separately from older sandbox files. In Workforce Management, an administrator can issue an employee passkey
-for `EMP-000001` and then unlock that employee's agent. In either workspace, request a change from Chat,
-review the SQL, and issue and enter a one-time action passkey to apply it. To route the operation to the
-Terminal, start the request with `terminal:`. The workspaces use generated records and no real employee or
-client credentials.
-If port 8000 is occupied, run `make dev BACKEND_PORT=8197` to point the app and browser proxy at a free port.
+Layout: `backend/app/{agent,api,db,tools,retrieval,memory,security,store,shell,workspaces}`, `backend/evals`,
+`frontend/src/{features,components,stores,lib}`, `data/` (seed scripts, templates). Interfaces: `docs/CONTRACTS.md`.
+Capability coverage: `docs/CAPABILITIES.md`.
 
-Postgres and MySQL are optional for live dialect tests. With Docker Compose running, use `make dialects-up` and
-copy the `POSTGRES_TEST_URL` and `MYSQL_TEST_URL` examples from [docker-compose.yml](docker-compose.yml) into
-`backend/.env`. These URLs point to the databases created on your own machine. SQLite and the terminal need neither service.
+## Run it
 
-Set `GROQ_API_KEY` in `backend/.env` for natural-language agent requests. LangSmith tracing also
-requires `LANGSMITH_TRACING=true`; `make backend` passes `backend/.env` to Uvicorn so the SDK can read the options.
-Check the current code with `ADMIN_PASSWORD= make test` to exercise generated credentials.
+```bash
+make setup            # Python 3.12 venv (uv), npm install, backend/.env, seed databases
+# edit backend/.env: GROQ_API_KEY=...   (and optionally ADMIN_PASSWORD, 10+ characters)
+make dev              # backend :8000 + frontend :5173
+```
+
+Open http://localhost:5173 and sign in as `admin`. If `ADMIN_PASSWORD` is empty, a password is generated and
+printed once in the backend terminal on first start. Without a Groq key the app runs in manual mode (SQL editor,
+diagram, terminal, sandboxes; no AI answers).
+
+Other commands: `make test` · `make evals` (live, uses your Groq key) · `make evals-offline` ·
+`make dialects-up` (optional Postgres/MySQL; then set `POSTGRES_TEST_URL` / `MYSQL_TEST_URL`).
+
+## 5-minute demo
+
+1. **See it.** Log in; the diagram is already open. Flip **Simple ↔ ER**.
+2. **Ask.** Click the *Employees* card, then type "who joined this year?". The chat shows the plan, the SQL, a
+   validation badge, results and a chart, and the diagram highlights the tables used.
+3. **Self-correction.** Open *Agent trace* to see retries and validation per attempt.
+4. **Edit & fix.** Open the SQL editor, break the query, press *Fix with AI*, then *Explain*.
+5. **Sandbox.** Sandboxes → create from *Starter*. Ask "add a loyalty_points column to customers": the diagram
+   shows the exact change; approve it; restore from the snapshot.
+6. **SSH.** Terminal tab → `ssh admin@<sandbox>`, run `.tables`, `SELECT …;`, `snapshot`.
+7. **Prove it's safe.** Try `DROP TABLE` on the retail database: refused. Check *Observability → Audit*.
+
+## Evaluation
+
+60 questions against the retail database (`backend/evals/questions.jsonl`): execution accuracy by result match,
+table recall, hallucinated tables/columns, retries, latency, tokens, cost. Latest results: `backend/evals/reports/latest.md`.
+
+## Known limitations
+
+Single-node (SQLite app store). Memory, preferences and attachments are stored/served but not yet used by the
+agent. Multi-part questions are not decomposed in parallel. Postgres/MySQL live tests need the optional
+containers. See `docs/HANDOFF.md` for the full list.

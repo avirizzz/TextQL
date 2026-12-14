@@ -30,7 +30,8 @@ def execute(path: Path, sql: str) -> list[tuple]:
 
 
 def load_schema(path: Path) -> dict[str, set[str]]:
-    conn = open_ro(path)
+    # trusted tooling on a read-only file; the guarded connection denies PRAGMA table_info(<name>)
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view')")]
         return {n.lower(): {r[1].lower() for r in conn.execute(f'PRAGMA table_info("{n}")')} for n in names}
