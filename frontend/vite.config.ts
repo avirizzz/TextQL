@@ -15,5 +15,10 @@ export default defineConfig({
       '/ws': { target: `ws://${backendHost}`, ws: true },
     },
   },
-  build: { chunkSizeWarningLimit: 1500 },
+  build: {
+    chunkSizeWarningLimit: 1500,
+    // Two pages: the app and the Studio (pipeline replay)
+    rollupOptions: { input: { main: path.resolve(import.meta.dirname, 'index.html'),
+      studio: path.resolve(import.meta.dirname, 'studio.html') } },
+  },
 })
