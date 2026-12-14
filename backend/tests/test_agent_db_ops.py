@@ -130,3 +130,16 @@ async def test_terminal_agent_drafts_change_but_never_applies_it(env):
     assert not by(out, "interrupt")
     con = sqlite3.connect(c.sandboxes.db_path(ds))
     assert not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'ix_orders_status'").fetchall()
+
+
+async def test_runs_are_recorded_for_the_studio(env):
+    c, user, ds = env
+    agent = service(c, {"intent": "data_question", "confidence": 0.95},
+                    {"sql": "SELECT COUNT(*) AS n FROM orders WHERE status = 'paid'"})
+    out = await run(agent, thread(user, ds), user, ds, "how many paid orders?")
+    run_id = by(out, "run_started")[0]["run_id"]
+    trace = json.loads((c.settings.var_dir / "traces" / f"{run_id}.json").read_text())
+    kinds = {(s["kind"], s["component"]) for s in trace["steps"]}
+    assert ("node_start", "langgraph") in kinds and ("llm_start", "llm") in kinds
+    assert ("event", "guard") in kinds and ("event", "database") in kinds
+    assert trace["status"] == "completed" and trace["question"] == "how many paid orders?"

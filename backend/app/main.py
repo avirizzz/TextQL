@@ -25,6 +25,7 @@ from app.api import (
     sql,
     terminal,
     threads,
+    traces,
     uploads,
     users,
     workspaces,
@@ -102,7 +103,7 @@ def create_app(*, use_embeddings: bool = True) -> FastAPI:
                             headers={"Cache-Control": "no-store"})
 
     for route in (auth.router, users.router, datasources.router, threads.router, chat.router, sandboxes.router,
-                  workspaces.router, sql.router, insights.router, uploads.router):
+                  workspaces.router, sql.router, insights.router, uploads.router, traces.router):
         app.include_router(route, prefix="/api")
     app.include_router(terminal.router)
 

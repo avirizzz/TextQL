@@ -17,6 +17,7 @@ from app.agent.operation_graph import compile_operations
 from app.agent.operation_nodes import clean_question, render_schema
 from app.agent.operation_policy import visible_schema
 from app.agent.schemas import SqlFix
+from app.agent.trace_recorder import TraceRecorder, current_trace
 from app.core.types import AttachmentRef, UserCtx
 from app.security.injection import wrap_untrusted
 from app.store import repo
@@ -109,9 +110,35 @@ class AgentService:
                       message: str | None = None, resume: dict | None = None,
                       attachments: list[AttachmentRef] | None = None,
                       _terminal_only: bool = False) -> AsyncIterator[AgentEvent]:
+        """Stream a run and record it for the Studio (pipeline replay)."""
+        rec = TraceRecorder(self.deps.settings.var_dir / "traces", thread_id=thread_id, datasource_id=datasource_id,
+                            user=user.username, question=message or ("(resume) " + str(resume or "")[:80]))
+        token = current_trace.set(rec)
+        status = "completed"
+        try:
+            async for event in self._astream(thread_id=thread_id, user=user, datasource_id=datasource_id,
+                                             message=message, resume=resume, attachments=attachments,
+                                             _terminal_only=_terminal_only):
+                rec.event(event)
+                if event.type == "done":
+                    status = str(event.data.get("status", status))
+                yield event
+        except asyncio.CancelledError:
+            status = "cancelled"
+            raise
+        finally:
+            current_trace.reset(token)
+            await asyncio.to_thread(rec.save, status)
+
+    async def _astream(self, *, thread_id: str, user: UserCtx, datasource_id: str,
+                      message: str | None = None, resume: dict | None = None,
+                      attachments: list[AttachmentRef] | None = None,
+                      _terminal_only: bool = False) -> AsyncIterator[AgentEvent]:
         ctx = self._ctx(user, datasource_id, thread_id)
         config = _config(thread_id)
         snapshot = await self.graph.aget_state(config)
+        if (rec := current_trace.get()) is not None:
+            config = {**config, "callbacks": [rec]}
         pending = _pending(snapshot)
         started = ev("run_started", run_id=ctx.run_id, thread_id=thread_id, datasource_id=datasource_id)
         yield started
