@@ -1,0 +1,25 @@
+- id: starter
+  name: Retail Starter
+  description: Edit a neighborhood retailer's products, customers, orders, and inventory.
+  file: starter.sql
+  icon: shopping-bag
+- id: school
+  name: School
+  description: Explore course enrollments, instructor assignments, and student marks.
+  file: school.sql
+  icon: graduation-cap
+- id: saas_metrics
+  name: SaaS Metrics
+  description: Analyze account subscriptions, recurring revenue, invoices, and adoption.
+  file: saas_metrics.sql
+  icon: chart-line
+- id: inventory_iot
+  name: Inventory and IoT
+  description: Track warehouse stock movements and cold-chain sensor readings.
+  file: inventory_iot.sql
+  icon: warehouse
+- id: blank
+  name: Blank Database
+  description: Start with an empty SQLite database.
+  file: null
+  icon: database

@@ -1,0 +1,234 @@
+tables:
+  regions:
+    description: Operating regions used to group stores across the retail network.
+    columns:
+      region_id: {description: Operating region identifier.}
+      code: {description: 'Region code: N North, S South, E East, W West.'}
+      name: {description: Display name for the operating region.}
+  countries:
+    description: Countries in which stores or suppliers operate.
+    columns:
+      country_id: {description: Country identifier.}
+      code: {description: Two-letter ISO country code.}
+      name: {description: Country display name.}
+  stores:
+    description: Retail and fulfillment locations that own sales and stock.
+    columns:
+      store_id: {description: Store identifier.}
+      region_id: {description: Operating region the store belongs to.}
+      country_id: {description: Country where the store operates.}
+      name: {description: Store or shopping center name.}
+      city: {description: City where the store is located.}
+      state_code: {description: US state or Canadian province abbreviation.}
+      format: {description: 'Store format: F flagship, S standard, O outlet.'}
+  departments:
+    description: Functional departments staffed within each store.
+    columns:
+      department_id: {description: Department identifier.}
+      name: {description: Department name such as Sales or Fulfillment.}
+  employees:
+    description: Store employees assigned to a functional department.
+    columns:
+      employee_id: {description: Employee identifier.}
+      store_id: {description: Store where the employee works.}
+      department_id: {description: Employee department.}
+      full_name: {description: Synthetic employee full name., pii: true}
+      email: {description: Synthetic work email address., pii: true}
+      hired_on: {description: ISO date the employee was hired.}
+  customer_segments:
+    description: Customer groupings used in loyalty and sales analysis.
+    columns:
+      segment_id: {description: Customer segment identifier.}
+      code: {description: 'Segment code: STD standard, LOY loyalty, VIP premium, BIZ business.'}
+      name: {description: Customer segment display name.}
+  customers:
+    description: Synthetic customer accounts with segment and preferred store.
+    columns:
+      customer_id: {description: Customer account identifier.}
+      segment_id: {description: Customer loyalty or business segment.}
+      home_store_id: {description: Customer preferred store.}
+      full_name: {description: Synthetic customer full name., pii: true}
+      email: {description: Synthetic customer email address when collected., pii: true}
+      phone: {description: Synthetic customer phone number when collected., pii: true}
+      joined_on: {description: ISO date the customer account was created.}
+  suppliers:
+    description: Vendors that supply merchandise to the retail network.
+    columns:
+      supplier_id: {description: Supplier identifier.}
+      country_id: {description: Country where the supplier operates.}
+      name: {description: Supplier business name.}
+      lead_days: {description: Typical calendar days for a replenishment order.}
+  product_categories:
+    description: Merchandise groups such as Kitchen and Apparel.
+    columns:
+      category_id: {description: Product category identifier.}
+      name: {description: Product category display name.}
+  products:
+    description: Sellable product variants with list prices and procurement costs in USD.
+    columns:
+      product_id: {description: Product variant identifier.}
+      category_id: {description: Merchandise category for the variant.}
+      supplier_id: {description: Supplier of record for the variant.}
+      sku: {description: Stock keeping unit unique to the product variant.}
+      name: {description: Product variant name including its finish.}
+      list_price: {description: Standard retail price per unit in USD.}
+      unit_cost: {description: Procurement cost per unit in USD.}
+  inventory:
+    description: Stock position for each product at each store as of 2026-06-30.
+    columns:
+      store_id: {description: Store holding or tracking the stock.}
+      product_id: {description: Product variant being tracked.}
+      on_hand: {description: Physical units in stock at the reporting cutoff.}
+      reorder_point: {description: Stock level at or below which to replenish.}
+      last_received_on: {description: ISO date of the most recent recorded replenishment receipt.}
+  promotions:
+    description: Scheduled price campaigns for a category or the entire catalog.
+    columns:
+      promotion_id: {description: Promotion identifier.}
+      name: {description: Campaign name and year.}
+      category_id: {description: Eligible product category or NULL for storewide offers.}
+      starts_on: {description: First eligible ISO date for the offer.}
+      ends_on: {description: Last eligible ISO date for the offer.}
+      discount_pct: {description: Whole percentage deducted from the unit price.}
+  orders:
+    description: Order headers for register sales, delivery, and store pickup.
+    columns:
+      order_id: {description: Retail order identifier.}
+      customer_id: {description: Customer who placed the order.}
+      store_id: {description: Store credited with the order.}
+      employee_id: {description: Sales associate for register orders or NULL for digital orders.}
+      ordered_on: {description: ISO date the order was placed.}
+      channel: {description: 'Sales channel: POS register, WEB online delivery, BOP buy online for pickup.'}
+      status: {description: 'Lifecycle code: D delivered or fulfilled, S shipped, P pending, C canceled.'}
+  order_items:
+    description: Product lines on an order with the quantity and price agreed at checkout.
+    columns:
+      order_item_id: {description: Line item identifier.}
+      order_id: {description: Order containing the line.}
+      product_id: {description: Product variant purchased.}
+      promotion_id: {description: Applied promotion or NULL if sold at full price.}
+      quantity: {description: Number of units ordered on the line.}
+      unit_price: {description: Price per unit before the promotion in USD.}
+      unit_discount: {description: Discount per unit in USD or zero without a promotion.}
+  payments:
+    description: Captured order payments in USD before refunds with one capture per paid order.
+    columns:
+      payment_id: {description: Captured payment identifier.}
+      order_id: {description: Order funded by the captured payment.}
+      paid_on: {description: ISO date the payment was captured.}
+      method: {description: 'Payment type: CC credit, DC debit, CA cash, GC gift card, PP digital wallet.'}
+      amount: {description: Captured merchandise amount after discounts and before refunds in USD.}
+  shipments:
+    description: Parcels dispatched for online delivery orders.
+    columns:
+      shipment_id: {description: Shipment identifier.}
+      order_id: {description: Online delivery order associated with the parcel.}
+      carrier: {description: 'Parcel carrier: UPS, FDX FedEx, PST postal service.'}
+      promised_on: {description: ISO date by which delivery was promised.}
+      shipped_on: {description: ISO date the parcel was handed to the carrier.}
+      delivered_on: {description: Actual delivery ISO date or NULL while in transit.}
+  returns:
+    description: Returned units and refunds tied to a fulfilled order line.
+    columns:
+      return_id: {description: Merchandise return identifier.}
+      order_item_id: {description: Fulfilled line affected by the return.}
+      returned_on: {description: ISO date the return and its refund were posted.}
+      quantity: {description: Number of units returned from the line.}
+      reason: {description: 'Return reason: FIT sizing, DEF defective, CHG changed mind, WRG wrong item.'}
+      refund_amount: {description: Merchandise value refunded after discounts in USD.}
+  support_tickets:
+    description: Service cases opened on retail orders with resolution and customer feedback.
+    columns:
+      ticket_id: {description: Support case identifier.}
+      order_id: {description: Order referenced by the case.}
+      opened_on: {description: ISO date the case was opened.}
+      resolved_on: {description: ISO date the case closed or NULL if still open.}
+      topic: {description: 'Case category: SHP shipping, RET return, PAY payment, PRD product.'}
+      satisfaction: {description: Customer satisfaction from 1 to 5 or NULL when no rating was recorded.}
+glossary:
+  - {term: Gross merchandise sales, definition: Extended prices of fulfilled merchandise before promotions., sql_hint: 'SUM(oi.quantity * oi.unit_price) WHERE o.status = ''D'''}
+  - {term: Captured sales, definition: Money collected after promotions and before returns., sql_hint: 'SUM(payments.amount)'}
+  - {term: Net receipts, definition: Captured sales minus posted merchandise refunds over the same reporting period., sql_hint: 'SUM payments.amount by paid_on minus SUM returns.refund_amount by returned_on'}
+  - {term: Average order value, definition: Average captured payment across paid orders., sql_hint: 'AVG(payments.amount)'}
+  - {term: Units sold, definition: Merchandise units on fulfilled orders before returns., sql_hint: 'SUM(oi.quantity) WHERE o.status = ''D'''}
+  - {term: Promotional discount, definition: Reduction per unit multiplied by the line quantity., sql_hint: 'SUM(order_items.quantity * order_items.unit_discount)'}
+  - {term: South, definition: Stores assigned to the South operating region., sql_hint: 'JOIN regions r USING (region_id) WHERE r.code = ''S'''}
+  - {term: Fulfilled order, definition: An order delivered or completed at a register or pickup counter., sql_hint: 'orders.status = ''D'''}
+  - {term: In transit, definition: Dispatched parcel without a delivery date., sql_hint: 'shipments.delivered_on IS NULL'}
+  - {term: On-time delivery, definition: A delivered parcel that arrived by its promised date., sql_hint: 'shipments.delivered_on <= shipments.promised_on'}
+  - {term: Buy online pick up, definition: An order placed digitally and collected in a store., sql_hint: 'orders.channel = ''BOP'''}
+  - {term: Stockout, definition: A store and product with no units available at the reporting cutoff., sql_hint: 'inventory.on_hand = 0'}
+  - {term: Reorder threshold, definition: Stock position at which replenishment should be triggered., sql_hint: 'inventory.on_hand <= inventory.reorder_point'}
+  - {term: Unit return rate, definition: Units returned as a percentage of fulfilled units., sql_hint: '100.0 * SUM(COALESCE(r.quantity, 0)) / NULLIF(SUM(oi.quantity), 0) after LEFT JOIN returns r and filter fulfilled orders'}
+  - {term: Open cases, definition: Service tickets without a resolution date., sql_hint: 'support_tickets.resolved_on IS NULL'}
+  - {term: Resolution time, definition: Elapsed calendar days for a closed service ticket., sql_hint: 'julianday(resolved_on) - julianday(opened_on)'}
+verified_queries:
+  - question: What was monthly captured revenue in 2025?
+    sql: >-
+      SELECT substr(paid_on, 1, 7) AS month, round(sum(amount), 2) AS revenue_usd FROM payments
+      WHERE paid_on >= '2025-01-01' AND paid_on < '2026-01-01' GROUP BY month ORDER BY month
+  - question: How many South orders were fulfilled in each sales channel in 2025?
+    sql: >-
+      SELECT o.channel, count(*) AS fulfilled FROM orders o JOIN stores s USING (store_id) JOIN regions r USING (region_id)
+      WHERE r.code = 'S' AND o.status = 'D' AND o.ordered_on >= '2025-01-01' AND o.ordered_on < '2026-01-01'
+      GROUP BY o.channel ORDER BY fulfilled DESC
+  - question: What were the ten best-selling SKUs by units fulfilled in 2025?
+    sql: >-
+      SELECT p.sku, p.name, sum(i.quantity) AS units FROM order_items i JOIN products p USING (product_id)
+      JOIN orders o USING (order_id) WHERE o.status = 'D' AND o.ordered_on >= '2025-01-01' AND o.ordered_on < '2026-01-01'
+      GROUP BY p.product_id ORDER BY units DESC, p.sku LIMIT 10
+  - question: What is the average captured order value for each customer segment?
+    sql: >-
+      SELECT s.name, round(avg(p.amount), 2) AS average_order_usd FROM payments p JOIN orders o USING (order_id)
+      JOIN customers c USING (customer_id) JOIN customer_segments s USING (segment_id)
+      GROUP BY s.segment_id ORDER BY average_order_usd DESC, s.name
+  - question: Which stores have the most products at or below their reorder point?
+    sql: >-
+      SELECT s.name, count(*) AS low_stock_skus FROM inventory i JOIN stores s USING (store_id)
+      WHERE i.on_hand <= i.reorder_point GROUP BY s.store_id ORDER BY low_stock_skus DESC, s.name
+  - question: How many stockouts does each product category have across all stores?
+    sql: >-
+      SELECT c.name, count(*) AS stockouts FROM inventory i JOIN products p USING (product_id)
+      JOIN product_categories c USING (category_id) WHERE i.on_hand = 0 GROUP BY c.category_id ORDER BY stockouts DESC, c.name
+  - question: What share of delivered parcels arrived on time by carrier?
+    sql: >-
+      SELECT carrier, count(*) AS delivered, round(100.0 * avg(delivered_on <= promised_on), 2) AS on_time_pct
+      FROM shipments WHERE delivered_on IS NOT NULL GROUP BY carrier ORDER BY on_time_pct DESC, carrier
+  - question: How many shipped parcels were still in transit at the reporting cutoff?
+    sql: SELECT carrier, count(*) AS in_transit FROM shipments WHERE delivered_on IS NULL GROUP BY carrier ORDER BY carrier
+  - question: What percentage of fulfilled units have been returned by category?
+    sql: >-
+      SELECT c.name, round(100.0 * sum(coalesce(r.quantity, 0)) / sum(i.quantity), 2) AS unit_return_pct
+      FROM order_items i JOIN orders o USING (order_id) JOIN products p USING (product_id)
+      JOIN product_categories c USING (category_id) LEFT JOIN returns r USING (order_item_id)
+      WHERE o.status = 'D' GROUP BY c.category_id ORDER BY unit_return_pct DESC, c.name
+  - question: How much was refunded in 2025 by return reason?
+    sql: >-
+      SELECT reason, round(sum(refund_amount), 2) AS refunded_usd FROM returns
+      WHERE returned_on >= '2025-01-01' AND returned_on < '2026-01-01' GROUP BY reason ORDER BY refunded_usd DESC, reason
+  - question: What were net receipts by month in 2025 after subtracting posted refunds?
+    sql: >-
+      WITH cash AS (SELECT paid_on AS day, amount AS usd FROM payments
+      UNION ALL SELECT returned_on, -refund_amount FROM returns)
+      SELECT substr(day, 1, 7) AS month, round(sum(usd), 2) AS net_receipts_usd FROM cash
+      WHERE day >= '2025-01-01' AND day < '2026-01-01' GROUP BY month ORDER BY month
+  - question: Which campaigns gave the largest total discounts on fulfilled orders?
+    sql: >-
+      SELECT p.name, round(sum(i.unit_discount * i.quantity), 2) AS discount_usd FROM promotions p
+      JOIN order_items i USING (promotion_id) JOIN orders o USING (order_id) WHERE o.status = 'D'
+      GROUP BY p.promotion_id ORDER BY discount_usd DESC, p.name LIMIT 10
+  - question: How many open support cases are there by topic?
+    sql: SELECT topic, count(*) AS open_cases FROM support_tickets WHERE resolved_on IS NULL GROUP BY topic ORDER BY topic
+  - question: How long did it take on average to resolve support cases by topic?
+    sql: >-
+      SELECT topic, round(avg(julianday(resolved_on) - julianday(opened_on)), 2) AS days
+      FROM support_tickets WHERE resolved_on IS NOT NULL GROUP BY topic ORDER BY days DESC, topic
+  - question: Which suppliers have the longest typical lead times, and how many SKUs do they supply?
+    sql: >-
+      SELECT s.name, s.lead_days, count(p.product_id) AS skus FROM suppliers s LEFT JOIN products p USING (supplier_id)
+      GROUP BY s.supplier_id ORDER BY s.lead_days DESC, s.name LIMIT 5
+  - question: How many loyalty customers had more than one fulfilled order in 2025?
+    sql: >-
+      SELECT count(*) AS repeat_loyalty_customers FROM (SELECT o.customer_id FROM orders o JOIN customers c USING (customer_id)
+      JOIN customer_segments s USING (segment_id) WHERE s.code = 'LOY' AND o.status = 'D'
+      AND o.ordered_on >= '2025-01-01' AND o.ordered_on < '2026-01-01' GROUP BY o.customer_id HAVING count(*) > 1)
