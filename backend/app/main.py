@@ -16,7 +16,19 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app import config as cfg
-from app.api import auth, chat, datasources, sandboxes, terminal, threads, users, workspaces
+from app.api import (
+    auth,
+    chat,
+    datasources,
+    insights,
+    sandboxes,
+    sql,
+    terminal,
+    threads,
+    uploads,
+    users,
+    workspaces,
+)
 from app.api.body_limit import BodyLimitMiddleware
 from app.api.runs_registry import RunsRegistry
 from app.bootstrap import SYSTEM_USER, build_container, index_primaries, open_agent
@@ -89,7 +101,8 @@ def create_app(*, use_embeddings: bool = True) -> FastAPI:
         return JSONResponse({"detail": "internal server error"}, status_code=500,
                             headers={"Cache-Control": "no-store"})
 
-    for route in (auth.router, users.router, datasources.router, threads.router, chat.router, sandboxes.router, workspaces.router):
+    for route in (auth.router, users.router, datasources.router, threads.router, chat.router, sandboxes.router,
+                  workspaces.router, sql.router, insights.router, uploads.router):
         app.include_router(route, prefix="/api")
     app.include_router(terminal.router)
 
