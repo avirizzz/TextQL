@@ -59,11 +59,6 @@ export const api = {
   upload: (file: File) => uploadFile('/uploads', file),
   importUpload: (id: string, sandbox_id: string, table: string) =>
     json<{ rows: number }>(`/uploads/${id}/import`, { sandbox_id, table }),
-  transcribe: async (audio: Blob) => {
-    const form = new FormData()
-    form.append('file', audio, 'audio.webm')
-    return request<{ text: string }>('/audio/transcribe', { form })
-  },
 
   // sql
   runSql: (datasource_id: string, sql: string, approval_token?: string) =>

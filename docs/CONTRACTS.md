@@ -195,7 +195,6 @@ Origin. The API must add `SlowAPIMiddleware` + the slowapi exception handler for
 # app/tools/web.py: async web_search(query, k=5) -> list[{title, url, snippet}] (ddgs; disabled when
 #   settings.web_access_enabled False); async fetch_page(url) -> FetchResult via netguard; all text passed through
 #   injection.wrap_untrusted before it reaches an LLM.
-# app/multimodal/audio.py: async transcribe(path: Path) -> str     # Groq whisper (settings.audio_model), httpx
 # app/multimodal/vision.py: async describe_image(path: Path, prompt: str) -> str  # Groq vision chat, base64 data URL
 # app/multimodal/documents.py: extract_text(path) -> str (pdf/txt/md/sql), read_table(path) -> (columns, rows)
 #   (csv/xlsx via pandas, ≤50k rows), import_table(engine_rw, table_name, columns, rows) -> int  (identifier sanitized)
@@ -273,7 +272,6 @@ POST /sql/validate {datasource_id, sql} -> ValidationResult · POST /sql/plan {d
 POST /sql/fix {datasource_id, sql, error} -> {sql, explanation} · POST /sql/explain {datasource_id, sql} -> {...}
 POST /sql/transpile {sql, source, target, test?: bool} -> TranspileResult
 POST /uploads (multipart file) -> AttachmentRef · POST /uploads/{id}/import {sandbox_id, table} -> {rows}
-POST /audio/transcribe (multipart) -> {text}
 POST /runs/{run_id}/feedback {rating: "up"|"down", comment?} · GET /runs?limit= -> Run[]
 GET/PUT /me/preferences (UserPrefs) · GET /me/memory -> facts[] · DELETE /me/memory/{key}
 GET /metrics/summary?hours=24 · GET /audit?limit=&action= (admin) · GET /audit/verify (admin)
