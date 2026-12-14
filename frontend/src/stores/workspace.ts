@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/http'
+import type { SchemaChange } from '@/lib/event-types'
 import type {
   ChartSpec, Datasource, QueryResult, SchemaResponse, WriteResult,
 } from '@/lib/types'
@@ -9,6 +10,17 @@ import { useSessionStore } from './session'
 
 // A shell command the agent ran ("ssh"), replayed in the terminal
 export interface ShellReplay { command: string; output?: string }
+
+export type SchemaView = 'er' | 'simple'
+/** What the agent is pointing at on the diagram: an explanation plus any proposed schema changes. */
+export interface SchemaFocus {
+  mode: 'focus' | 'preview'
+  note: string
+  reasons: Record<string, string>
+  changes: SchemaChange[]
+}
+const VIEW_KEY = 'textql.schemaView'
+const savedView = (): SchemaView => (localStorage.getItem(VIEW_KEY) === 'er' ? 'er' : 'simple')
 
 export type WorkbenchTab = 'sql' | 'results' | 'chart' | 'schema' | 'terminal' | 'trace'
 export interface Highlight {
@@ -27,7 +39,7 @@ const HISTORY_MAX = 10
 let resultSeq = 0
 let accountRevision = 0
 const EMPTY_OUTPUTS = {
-  lastResult: null, lastWrite: null, lastError: null, chartSpec: null, highlight: EMPTY_HIGHLIGHT,
+  lastResult: null, lastWrite: null, lastError: null, chartSpec: null, highlight: EMPTY_HIGHLIGHT, schemaFocus: null,
   resultHistory: [], activeResultId: null,
 }
 const DS_KEY = 'textql.activeDatasource'
@@ -59,6 +71,8 @@ interface WorkspaceState {
   activeResultId: number | null
   chartSpec: ChartSpec | null
   highlight: Highlight
+  schemaView: SchemaView
+  schemaFocus: SchemaFocus | null
   workbenchTab: WorkbenchTab
   /** Commands the agent wants the terminal to run; TerminalPanel drains it. */
   terminalQueue: ShellReplay[]
@@ -75,6 +89,8 @@ interface WorkspaceState {
   selectResult: (id: number) => void
   setChartSpec: (c: ChartSpec | null) => void
   setHighlight: (h: Highlight) => void
+  setSchemaView: (v: SchemaView) => void
+  setSchemaFocus: (f: SchemaFocus | null) => void
   clearHighlight: () => void
   setWorkbenchTab: (t: WorkbenchTab) => void
   enqueueTerminal: (item: ShellReplay) => void
@@ -100,7 +116,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeResultId: null,
   chartSpec: null,
   highlight: EMPTY_HIGHLIGHT,
-  workbenchTab: 'sql',
+  workbenchTab: 'schema',
+  schemaView: savedView(),
+  schemaFocus: null,
   terminalQueue: [],
 
   async loadDatasources() {
@@ -190,7 +208,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
   setChartSpec: (chartSpec) => set({ chartSpec }),
   setHighlight: (highlight) => set({ highlight }),
-  clearHighlight: () => set({ highlight: EMPTY_HIGHLIGHT }),
+  clearHighlight: () => set({ highlight: EMPTY_HIGHLIGHT, schemaFocus: null }),
+  setSchemaView(schemaView) {
+    localStorage.setItem(VIEW_KEY, schemaView)
+    set({ schemaView })
+  },
+  setSchemaFocus: (schemaFocus) => set({ schemaFocus }),
   setWorkbenchTab: (workbenchTab) => set({ workbenchTab }),
   enqueueTerminal: (item) => set((s) => ({ terminalQueue: [...s.terminalQueue, item], workbenchTab: 'terminal' })),
   drainTerminal() {

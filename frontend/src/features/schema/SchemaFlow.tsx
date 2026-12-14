@@ -5,13 +5,15 @@ import {
 } from '@xyflow/react'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { CrowEdge } from './CrowEdge'
+import { PlainEdge } from './PlainEdge'
+import { SimpleNode } from './SimpleNode'
 import { EdgeMarkers } from './EdgeMarkers'
 import type { CrowFlowEdge, Dir, Emphasis, TableFlowNode } from './schemaTypes'
 import { TableNode } from './TableNode'
 import '@xyflow/react/dist/style.css'
 
-const nodeTypes = { table: TableNode }
-const edgeTypes = { crow: CrowEdge }
+const nodeTypes = { table: TableNode, simple: SimpleNode }
+const edgeTypes = { crow: CrowEdge, plain: PlainEdge }
 
 interface Props { initial: TableFlowNode[]; edges: CrowFlowEdge[]; dir: Dir }
 
@@ -33,6 +35,7 @@ export function SchemaFlow({ initial, edges, dir }: Props) {
     () =>
       edges.map((e) => ({
         ...e,
+        type: e.type,
         data: {
           optional: e.data?.optional ?? true,
           emphasis: (!active ? 'normal' : lit.has(e.source) && lit.has(e.target) ? 'glow' : 'dim') as Emphasis,

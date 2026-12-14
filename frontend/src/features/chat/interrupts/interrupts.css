@@ -67,3 +67,7 @@
   from { opacity: 0; transform: translateY(6px) scale(0.985); }
   to { opacity: 1; transform: none; }
 }
+
+.intr-changes { @apply m-0 flex list-none flex-col gap-1 p-0 text-sm; }
+.intr-changes li::before { content: '•'; @apply mr-2 text-muted-foreground; }
+.intr-changes li[data-bad] { color: #ef4444; }

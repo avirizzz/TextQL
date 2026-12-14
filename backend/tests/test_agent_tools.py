@@ -83,3 +83,19 @@ async def test_shell_runs(database, b2_settings):
     shell = by_name(build_tools(make_ctx(database, b2_settings, shell_runner=runner)))["shell"]
     out = json.loads(await shell.ainvoke({"command": "ls"}))
     assert "ok ls" in out["output"] and "<untrusted:shell>" in out["output"]
+
+
+def test_schema_focus_and_preview_tools(database, b2_settings, monkeypatch):
+    events = []
+    monkeypatch.setattr("app.tools.agent_tools.emit_event", lambda t, **d: events.append((t, d)))
+    tools = by_name(build_tools(make_ctx(database, b2_settings)))
+    out = json.loads(tools["show_on_schema"].invoke(
+        {"tables": ["sales", "ghost"], "reason": "Sales live here", "columns": {"sales": ["amount", "nope"]}}))
+    assert out["shown"] == ["sales"] and out["unknown"] == ["ghost"]
+    kind, data = events[-1]
+    assert kind == "schema" and data["mode"] == "focus" and data["columns"] == {"sales": ["amount"]}
+
+    prev = json.loads(tools["preview_schema_change"].invoke({"sql": "ALTER TABLE sales ADD COLUMN note TEXT"}))
+    assert prev["changes"] == ["Add column note to sales"]
+    kind, data = events[-1]
+    assert data["mode"] == "preview" and data["changes"][0]["op"] == "add_column"

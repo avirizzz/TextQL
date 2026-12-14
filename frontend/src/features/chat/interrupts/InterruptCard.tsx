@@ -104,6 +104,11 @@ function ApproveWrite({ data }: { data: InterruptData }) {
       </div>
       {danger && <p className="intr-warn">This will modify or remove data in your sandbox. Review before applying.</p>}
       {data.reason && <p className="intr-q">{data.reason}</p>}
+      {data.changes?.length ? (
+        <ul className="intr-changes" aria-label="What will change">
+          {data.changes.map((c, i) => <li key={i} data-bad={c.destructive || undefined}>{c.summary}</li>)}
+        </ul>
+      ) : null}
       {data.statements?.length ? (
         <ol className="intr-stmts">
           {data.statements.map((s, i) => <li key={i} className="mono">{s}</li>)}

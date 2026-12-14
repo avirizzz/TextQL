@@ -19,9 +19,16 @@ from app.tools import web as web_mod
 from app.tools.chart import make_chart as chart_fn
 from app.tools.sql_exec import explain_sql as explain_fn
 from app.tools.sql_exec import run_sql as run_fn
+from app.tools.schema_diff import changes_payload
 from app.tools.sql_guard import validate_sql as validate_fn
 
 MAX_CHARS = 4000
+
+
+def emit_event(type_: str, **data: Any) -> None:
+    from app.agent.deps import emit  # lazy: agent package imports this module
+
+    emit(type_, **data)  # type: ignore[arg-type]
 
 
 @dataclass
@@ -89,6 +96,12 @@ class _Values(BaseModel):
     hint: str | None = Field(default=None, description="Optional substring to filter values")
 
 
+class _Focus(BaseModel):
+    tables: list[str] = Field(description="Tables to point at on the user's schema diagram (max 7)")
+    columns: dict[str, list[str]] = Field(default_factory=dict, description="Optional table -> columns to accent")
+    reason: str = Field(description="One plain-English sentence telling a non-technical user why these are shown")
+
+
 class _Sql(BaseModel):
     sql: str = Field(description="A single read-only SELECT/WITH statement")
 
@@ -144,6 +157,22 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
     def find_similar_queries(question: str) -> Any:
         return [h.model_dump() for h in ctx.retriever.find_similar_queries(ctx.ds_id, question)]
 
+    def show_on_schema(tables: list[str], reason: str, columns: dict[str, list[str]] | None = None) -> Any:
+        known = {t.name.lower(): t for t in schema()}
+        picked = [known[t.lower()].name for t in tables[: s.max_tables] if t.lower() in known]
+        cols = {known[t.lower()].name: [c for c in cs if any(c.lower() == x.name.lower() for x in known[t.lower()].columns)]
+                for t, cs in (columns or {}).items() if t.lower() in known}
+        emit_event("schema", mode="focus", tables=picked, columns=cols, note=reason[:300])
+        return {"shown": picked, "unknown": [t for t in tables if t.lower() not in known]}
+
+    def preview_schema_change(sql: str) -> Any:
+        res = validate_fn(sql, schema(), dialect(), allowed_tables(user), s.sql_max_rows, mode="write")
+        changes = changes_payload(sql, dialect())
+        emit_event("schema", mode="preview", changes=changes, tables=sorted({c["table"] for c in changes}),
+                   note="Preview only: nothing has been changed.")
+        return {"valid": res.ok, "errors": res.errors, "changes": [c["summary"] for c in changes],
+                "note": "Preview only. To apply it the user must approve the write."}
+
     def validate_sql(sql: str) -> Any:
         return validate_fn(sql, schema(), dialect(), allowed_tables(user), s.sql_max_rows).model_dump(
             include={"ok", "errors", "warnings", "normalized_sql", "tables"})
@@ -197,6 +226,10 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
         tool(get_column_values, _Values, "List distinct values of a column (optionally filtered by a hint)."),
         tool(lookup_glossary, _Q, "Look up business-term definitions and SQL hints."),
         tool(find_similar_queries, _Q, "Find previously verified question/SQL examples."),
+        tool(show_on_schema, _Focus, "Point at tables/columns on the user's schema diagram so a non-technical user can "
+             "SEE where their data lives. Call it whenever you answer about specific tables."),
+        tool(preview_schema_change, _Sql, "Show on the diagram exactly what a CREATE/ALTER/DROP/INSERT/UPDATE/DELETE "
+             "would change, without applying it. Use before proposing any modification."),
         tool(validate_sql, _Sql, "Validate SQL (read-only, known tables/columns) without running it."),
         tool(explain_sql, _Sql, "Show the query plan and flag full scans."),
         tool(run_sql, _Sql, "Run a read-only SELECT; returns columns and rows (row-capped)."),

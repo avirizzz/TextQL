@@ -8,6 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessage } from '@/lib/http'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { downloadDataUrl } from '../workbench/results/exporters'
+import { FocusCard } from './FocusCard'
+import { applyChanges } from './schemaChanges'
 import { buildEdges, buildNodes, layoutTables } from './schemaLayout'
 import type { Dir } from './schemaTypes'
 import { SchemaFlow } from './SchemaFlow'
@@ -23,8 +25,12 @@ export function SchemaDiagram() {
   const q = useSchema(dsId)
   const [search, setSearch] = useState('')
   const [dir, setDir] = useState<Dir>('LR')
+  const view = useWorkspaceStore((s) => s.schemaView)
+  const setView = useWorkspaceStore((s) => s.setSchemaView)
+  const changes = useWorkspaceStore((s) => s.schemaFocus?.changes)
   const ref = useRef<HTMLDivElement>(null)
-  const all = q.data?.tables
+  const overlay = useMemo(() => (q.data ? applyChanges(q.data.tables, changes ?? []) : null), [q.data, changes])
+  const all = overlay?.tables
 
   const tables = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -33,9 +39,10 @@ export function SchemaDiagram() {
   }, [all, search])
 
   const graph = useMemo(() => {
-    const edges = buildEdges(tables)
-    return { edges, nodes: buildNodes(tables, layoutTables(tables, edges, dir), dsId ?? '', dir) }
-  }, [tables, dir, dsId])
+    const edges = buildEdges(tables, view)
+    const marks = { table: overlay?.tableMarks ?? {}, col: overlay?.colMarks ?? {} }
+    return { edges, nodes: buildNodes(tables, layoutTables(tables, edges, dir, view), dsId ?? '', dir, view, marks) }
+  }, [tables, dir, dsId, view, overlay])
 
   const exportPng = () => {
     if (!ref.current) return
@@ -54,11 +61,12 @@ export function SchemaDiagram() {
     <div className="er-wrap" ref={ref}>
       <ReactFlowProvider>
         <SchemaToolbar
-          search={search} onSearch={setSearch} dir={dir} onDir={setDir} shown={tables.length} total={all.length}
+          search={search} onSearch={setSearch} view={view} onView={setView} dir={dir} onDir={setDir} shown={tables.length} total={all.length}
           edges={graph.edges.length} onExport={exportPng}
         />
+        <FocusCard />
         {tables.length ? (
-          <SchemaFlow key={`${dsId}|${dir}|${tables.map((t) => t.name).join(',')}`} initial={graph.nodes} edges={graph.edges} dir={dir} />
+          <SchemaFlow key={`${dsId}|${dir}|${view}|${tables.map((t) => t.name).join(',')}|${(changes ?? []).map((c) => c.summary).join(';')}`} initial={graph.nodes} edges={graph.edges} dir={dir} />
         ) : (
           <Notice icon={<TreeStructure />} title="No match" hint={`Nothing matches "${search}".`} />
         )}

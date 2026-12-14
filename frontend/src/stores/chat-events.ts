@@ -79,7 +79,8 @@ export function syncWorkspace(threadId: string, ev: AgentEvent) {
         truncated: ev.data.truncated, elapsed_ms: ev.data.elapsed_ms,
       })
       ws.setLastWrite(null)
-      ws.setWorkbenchTab('results')
+      // Stay on the diagram while the agent is pointing at something; the chat shows a result preview
+      if (!ws.schemaFocus) ws.setWorkbenchTab('results')
       break
     case 'chart': {
       const spec = chartOf(ev.data)
@@ -88,6 +89,15 @@ export function syncWorkspace(threadId: string, ev: AgentEvent) {
     }
     case 'tables':
       ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
+      ws.setSchemaFocus({ mode: 'focus', note: '', reasons: ev.data.reasons ?? {}, changes: [] })
+      ws.setWorkbenchTab('schema')
+      break
+    case 'schema':
+      ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
+      ws.setSchemaFocus({
+        mode: ev.data.mode, note: ev.data.note ?? '', reasons: ev.data.reasons ?? {}, changes: ev.data.changes ?? [],
+      })
+      ws.setWorkbenchTab('schema')
       break
     case 'shell':
       if (ev.data.command) ws.enqueueTerminal({ command: ev.data.command, output: ev.data.output })

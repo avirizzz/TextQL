@@ -4,11 +4,14 @@ import { ArrowsHorizontal, ArrowsVertical, DownloadSimple, FrameCorners, Magnify
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import type { Dir } from './schemaTypes'
+import { Rows, Graph } from '@phosphor-icons/react'
+import type { Dir, View } from './schemaTypes'
 
 interface Props {
   search: string
   onSearch: (v: string) => void
+  view: View
+  onView: (v: View) => void
   dir: Dir
   onDir: (d: Dir) => void
   shown: number
@@ -17,7 +20,7 @@ interface Props {
   onExport: () => void
 }
 
-export function SchemaToolbar({ search, onSearch, dir, onDir, shown, total, edges, onExport }: Props) {
+export function SchemaToolbar({ search, onSearch, view, onView, dir, onDir, shown, total, edges, onExport }: Props) {
   const { fitView } = useReactFlow()
   return (
     <div className="er-toolbar glass">
@@ -25,6 +28,10 @@ export function SchemaToolbar({ search, onSearch, dir, onDir, shown, total, edge
         <MagnifyingGlass />
         <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Filter tables or columns…" aria-label="Filter tables" />
       </div>
+      <ToggleGroup type="single" size="sm" variant="outline" value={view} onValueChange={(v) => v && onView(v as View)} aria-label="Diagram style">
+        <ToggleGroupItem value="simple" aria-label="Simple view" title="Simple, plain-language view"><Rows /> Simple</ToggleGroupItem>
+        <ToggleGroupItem value="er" aria-label="ER view" title="Technical ER diagram"><Graph /> ER</ToggleGroupItem>
+      </ToggleGroup>
       <ToggleGroup type="single" size="sm" variant="outline" value={dir} onValueChange={(v) => v && onDir(v as Dir)} aria-label="Layout direction">
         <ToggleGroupItem value="LR" aria-label="Left to right" title="Left to right"><ArrowsHorizontal /></ToggleGroupItem>
         <ToggleGroupItem value="TB" aria-label="Top to bottom" title="Top to bottom"><ArrowsVertical /></ToggleGroupItem>

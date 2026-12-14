@@ -17,6 +17,7 @@ from app.security.pii import guess_pii_columns, mask_rows, redact_text
 from app.shell.ansi import Style
 from app.shell.render import render_result
 from app.tools.chart import make_chart
+from app.tools.schema_diff import changes_payload
 from app.tools.sql_exec import execute_write, run_sql
 from app.tools.sql_guard import validate_sql
 
@@ -46,8 +47,12 @@ async def prepare_approval(state: AgentState) -> AgentState:
         except (ValueError, PermissionError) as exc:
             emit("error", message=str(exc), code="approval_unavailable", recoverable=True)
             return {"status": "failed"}
+        changes = changes_payload(state["sql"], ctx.dialect())
+        emit("schema", mode="preview", changes=changes, tables=sorted({c["table"] for c in changes}),
+             note="These are the exact schema changes this statement will make once approved.")
         approval = {
             "kind": "approve_write", "action_id": action_id, "channel": state["lane"], "requires_passkey": True,
+            "changes": changes,
             "sql": state["sql"], "datasource_id": ctx.ds_id, "validation": state["validation"],
             "destructive": state["validation"].get("destructive", False),
             "message": "Review the exact statement, then use a single-use passkey to approve it.",

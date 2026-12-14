@@ -11,11 +11,11 @@ import type { TableFlowNode } from './schemaTypes'
 const fmt = (n: number) => (n >= 10_000 ? Intl.NumberFormat('en', { notation: 'compact' }).format(n) : n.toLocaleString())
 
 function TableNodeImpl({ data, selected }: NodeProps<TableFlowNode>) {
-  const { table, dsId, emphasis, hiCols } = data
+  const { table, dsId, emphasis, hiCols, change, colChanges } = data
   const fks = new Map(table.foreign_keys.map((f) => [f.column, f]))
   const shown = table.columns.slice(0, MAX_COLS)
   return (
-    <div className="er-node" data-emphasis={emphasis} data-selected={selected || undefined}>
+    <div className="er-node" data-emphasis={emphasis} data-change={change} data-selected={selected || undefined}>
       <Popover>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -40,7 +40,7 @@ function TableNodeImpl({ data, selected }: NodeProps<TableFlowNode>) {
         {shown.map((c) => {
           const fk = fks.get(c.name)
           return (
-            <li key={c.name} className="er-col" data-hi={hiCols.includes(c.name) || undefined} data-pk={c.primary_key || undefined}>
+            <li key={c.name} className="er-col" data-hi={hiCols.includes(c.name) || undefined} data-chg={colChanges[c.name]} data-pk={c.primary_key || undefined}>
               <Handle id={`${c.name}-t`} type="target" position={Position.Left} className="er-handle" isConnectable={false} />
               <span className="er-col-ico">
                 {c.primary_key ? <Key className="er-pk" /> : fk ? <LinkSimple className="er-fk" /> : null}

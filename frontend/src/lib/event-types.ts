@@ -3,8 +3,32 @@ import type { ChartSpec, PlanResult, QueryResult, ValidationResult } from './typ
 
 export type InterruptKind = 'clarify' | 'approve_query' | 'approve_write'
 export type EventType =
-  | 'run_started' | 'node' | 'plan' | 'token' | 'tables' | 'sql' | 'validation' | 'result'
+  | 'run_started' | 'node' | 'plan' | 'token' | 'tables' | 'schema' | 'sql' | 'validation' | 'result'
   | 'chart' | 'shell' | 'interrupt' | 'answer' | 'usage' | 'error' | 'done'
+
+export type SchemaOp =
+  | 'add_table' | 'drop_table' | 'rename_table' | 'add_column' | 'drop_column' | 'rename_column'
+  | 'add_index' | 'add_view' | 'drop_view' | 'data'
+export interface ChangeColumn { name: string; type?: string; primary_key?: boolean; ref?: string }
+export interface SchemaChange {
+  op: SchemaOp
+  table: string
+  column?: string
+  new_name?: string
+  type?: string
+  columns?: ChangeColumn[]
+  destructive?: boolean
+  summary: string
+}
+/** Agent pointing at the diagram: `focus` = where the data lives, `preview` = what a statement would change. */
+export interface SchemaData {
+  mode: 'focus' | 'preview'
+  tables: string[]
+  columns?: Record<string, string[]>
+  reasons?: Record<string, string>
+  changes?: SchemaChange[]
+  note?: string
+}
 
 export interface RunStartedData { run_id: string; thread_id?: string; datasource_id?: string }
 export interface NodeData { node: string; status: 'start' | 'end'; label?: string; ms?: number }
@@ -46,6 +70,7 @@ export interface InterruptData {
   message?: string
   reason?: string
   datasource_id?: string
+  changes?: SchemaChange[]
 }
 export interface SourceRef { kind: 'table' | 'glossary' | 'example' | 'web' | 'memory'; label: string; detail?: string }
 export interface AnswerData {
@@ -75,6 +100,7 @@ export interface EventDataMap {
   plan: PlanData
   token: TokenData
   tables: TablesData
+  schema: SchemaData
   sql: SqlData
   validation: ValidationData
   result: ResultData

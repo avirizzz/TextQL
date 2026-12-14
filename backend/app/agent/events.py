@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 EventType = Literal[
-    "run_started", "node", "plan", "token", "tables", "sql", "validation", "result",
+    "run_started", "node", "plan", "token", "tables", "schema", "sql", "validation", "result",
     "chart", "shell", "interrupt", "answer", "usage", "error", "done",
 ]
 InterruptKind = Literal["clarify", "approve_query", "approve_write"]
