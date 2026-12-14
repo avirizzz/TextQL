@@ -67,6 +67,19 @@ Other commands: `make test` · `make evals` (live, uses your Groq key) · `make 
 60 questions against the retail database (`backend/evals/questions.jsonl`): execution accuracy by result match,
 table recall, hallucinated tables/columns, retries, latency, tokens, cost. Latest results: `backend/evals/reports/latest.md`.
 
+First live run (Groq `gpt-oss-120b`, 60 questions, 2026-12-14):
+
+| metric | result |
+|---|---|
+| execution accuracy | 41.7% (easy 77%, medium 50%, hard 29%) |
+| table recall | 90.8% |
+| avg retries | 0.0 |
+| latency p50 / p95 | 20 s / 33 s (shared Groq rate limit; not a clean latency number) |
+| cost | $0.035 total (~$0.0006 / question) |
+
+Main failure: coded values. The agent writes `status = 'fulfilled'` where the data stores `'D'`, so queries run but
+return 0; value grounding and a result-sanity retry are the next fixes (see `docs/HANDOFF.md`).
+
 ## Known limitations
 
 Single-node (SQLite app store). Memory, preferences and attachments are stored/served but not yet used by the

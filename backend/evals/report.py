@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from evals.metrics import aggregate
 
-REPORTS = Path(__file__).parent / "reports"
+REPORTS = Path(os.environ.get("EVALS_REPORT_DIR") or Path(__file__).parent / "reports")
 
 
 def _md(report: dict[str, Any]) -> str:

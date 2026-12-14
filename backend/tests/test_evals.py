@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -38,7 +39,9 @@ def test_report_writes_json_and_markdown(tmp_path, monkeypatch):
     assert "execution accuracy" in (tmp_path / "latest.md").read_text()
 
 
-def test_offline_cli_end_to_end():
-    out = subprocess.run([sys.executable, "-m", "evals.run", "--offline", "--limit", "5"], cwd=BACKEND,
+def test_offline_cli_end_to_end(tmp_path):
+    env = {**os.environ, "EVALS_REPORT_DIR": str(tmp_path)}
+    out = subprocess.run([sys.executable, "-m", "evals.run", "--offline", "--limit", "5"], cwd=BACKEND, env=env,
                          capture_output=True, text=True, timeout=120)
     assert out.returncode == 0 and "accuracy 100.0%" in out.stdout
+    assert (tmp_path / "latest.json").exists()
