@@ -16,7 +16,7 @@ import { cn, timeAgo } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
 import { useWorkspaceStore } from '@/stores/workspace'
 
-function ThreadRow({ thread, onDelete }: { thread: Thread; onDelete: (t: Thread) => void }) {
+function ThreadRow({ thread, onDelete, onOpen }: { thread: Thread; onDelete: (t: Thread) => void; onOpen?: () => void }) {
   const active = useWorkspaceStore((s) => s.activeThreadId === thread.id)
   const { openThread, renameThread } = useChatStore()
   const [editing, setEditing] = useState(false)
@@ -56,7 +56,7 @@ function ThreadRow({ thread, onDelete }: { thread: Thread; onDelete: (t: Thread)
           type="button"
           className="thread-open"
           aria-current={active ? 'true' : undefined}
-          onClick={() => openThread(thread.id).catch((e) => toast.error(errorMessage(e)))}
+          onClick={() => openThread(thread.id).then(onOpen).catch((e) => toast.error(errorMessage(e)))}
         >
           <ChatCircleText className="size-3.5 shrink-0 opacity-60" />
           <span className="min-w-0 flex-1 truncate text-left text-[13px]">{thread.title || 'Untitled'}</span>
@@ -78,7 +78,7 @@ function ThreadRow({ thread, onDelete }: { thread: Thread; onDelete: (t: Thread)
   )
 }
 
-export function ThreadList() {
+export function ThreadList({ onOpen }: { onOpen?: () => void }) {
   const { threads, threadsLoading, deleteThread } = useChatStore()
   const [target, setTarget] = useState<Thread | null>(null)
 
@@ -91,7 +91,7 @@ export function ThreadList() {
   return (
     <>
       <ul className="flex flex-col gap-0.5 p-1.5" aria-label="Conversations">
-        {threads.map((t) => <ThreadRow key={t.id} thread={t} onDelete={setTarget} />)}
+        {threads.map((t) => <ThreadRow key={t.id} thread={t} onDelete={setTarget} onOpen={onOpen} />)}
       </ul>
       <AlertDialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <AlertDialogContent>

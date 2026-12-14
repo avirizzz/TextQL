@@ -38,6 +38,7 @@ export function WorkbenchPanel({ expanded = false, onToggleExpand }: Props) {
   const rows = useWorkspaceStore((s) => s.lastResult?.row_count)
   const hasError = useWorkspaceStore((s) => !!s.lastError)
   const ds = useWorkspaceStore((s) => s.datasources.find((d) => d.id === s.activeDatasourceId))
+  const datasourceRevision = useWorkspaceStore((s) => s.datasourceRevision)
   const schema = useWorkspaceStore((s) => (s.activeDatasourceId ? s.schemaByDs[s.activeDatasourceId] : undefined))
   const [visited, setVisited] = useState<Set<WorkbenchTab>>(() => new Set(['sql']))
   if (!visited.has(tab)) setVisited(new Set(visited).add(tab))
@@ -45,7 +46,11 @@ export function WorkbenchPanel({ expanded = false, onToggleExpand }: Props) {
   const onKey = (e: KeyboardEvent) => {
     const i = TABS.findIndex((t) => t.id === tab)
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (d) setTab(TABS[(i + d + TABS.length) % TABS.length].id)
+    if (!d) return
+    e.preventDefault()
+    const next = TABS[(i + d + TABS.length) % TABS.length].id
+    setTab(next)
+    e.currentTarget.querySelector<HTMLButtonElement>(`#wb-tab-${next}`)?.focus()
   }
   const show = (id: WorkbenchTab) => tab === id
   const mounted = (id: WorkbenchTab) => show(id) || (KEEP.includes(id) && visited.has(id))
@@ -99,7 +104,7 @@ export function WorkbenchPanel({ expanded = false, onToggleExpand }: Props) {
               className={cn('wb-pane', !show(t.id) && 'wb-pane-hidden')}
             >
               <Suspense fallback={fallback}>
-                {t.id === 'sql' && <SqlTab />}
+                {t.id === 'sql' && <SqlTab key={datasourceRevision} />}
                 {t.id === 'results' && <ResultsPanel />}
                 {t.id === 'chart' && <ChartPanel />}
                 {t.id === 'schema' && <SchemaDiagram />}

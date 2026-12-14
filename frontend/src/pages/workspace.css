@@ -1,0 +1,7 @@
+@reference "@/index.css";
+
+.compact-workspace { @apply flex h-full min-w-0 flex-col; }
+.compact-workspace-nav { @apply flex gap-2 border-b bg-card px-3 py-2; }
+.compact-workspace-pane { @apply min-h-0 flex-1; }
+.compact-workspace-pane .wb-tabs { @apply grid-cols-3; }
+.compact-workspace-pane .wb-ds { @apply min-w-0; }

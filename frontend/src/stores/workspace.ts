@@ -1,9 +1,11 @@
 // Shared workbench state: datasources, schema cache, editor SQL, results, chart and highlights.
 import { create } from 'zustand'
 import { api } from '@/lib/api'
+import { errorMessage } from '@/lib/http'
 import type {
   ChartSpec, Datasource, QueryResult, SchemaResponse, WriteResult,
 } from '@/lib/types'
+import { useSessionStore } from './session'
 
 // A shell command the agent ran ("ssh"), replayed in the terminal
 export interface ShellReplay { command: string; output?: string }
@@ -23,6 +25,11 @@ export interface ResultEntry {
 }
 const HISTORY_MAX = 10
 let resultSeq = 0
+let accountRevision = 0
+const EMPTY_OUTPUTS = {
+  lastResult: null, lastWrite: null, lastError: null, chartSpec: null, highlight: EMPTY_HIGHLIGHT,
+  resultHistory: [], activeResultId: null,
+}
 const DS_KEY = 'textql.activeDatasource'
 
 function storedDs(): string | null {
@@ -35,9 +42,13 @@ function storedDs(): string | null {
 
 interface WorkspaceState {
   datasources: Datasource[]
+  datasourcesStatus: 'loading' | 'ready' | 'error'
   activeDatasourceId: string | null
+  datasourceRevision: number
+  editorDrafts: Record<string, string>
   schemaByDs: Record<string, SchemaResponse>
   schemaLoading: Record<string, boolean>
+  schemaChecks: Record<string, { elapsedMs: number; error?: string }>
   activeThreadId: string | null
   editorSql: string
   lastResult: QueryResult | null
@@ -53,7 +64,7 @@ interface WorkspaceState {
   terminalQueue: ShellReplay[]
 
   loadDatasources: () => Promise<void>
-  setActiveDatasource: (id: string | null) => void
+  setActiveDatasource: (id: string | null, threadId?: string) => void
   loadSchema: (id: string, refresh?: boolean) => Promise<SchemaResponse | null>
   setActiveThread: (id: string | null) => void
   setEditorSql: (sql: string) => void
@@ -73,9 +84,13 @@ interface WorkspaceState {
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   datasources: [],
+  datasourcesStatus: 'loading',
   activeDatasourceId: storedDs(),
+  datasourceRevision: 0,
+  editorDrafts: {},
   schemaByDs: {},
   schemaLoading: {},
+  schemaChecks: {},
   activeThreadId: null,
   editorSql: '',
   lastResult: null,
@@ -89,34 +104,69 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   terminalQueue: [],
 
   async loadDatasources() {
-    const datasources = await api.datasources()
-    const cur = get().activeDatasourceId
-    const valid = datasources.some((d) => d.id === cur)
-    set({ datasources })
-    if (!valid) get().setActiveDatasource(datasources[0]?.id ?? null)
+    const account = accountRevision
+    set({ datasourcesStatus: 'loading' })
+    try {
+      const datasources = await api.datasources()
+      if (account !== accountRevision) return
+      const cur = get().activeDatasourceId
+      const selected = datasources.some((d) => d.id === cur) ? cur : datasources[0]?.id ?? null
+      get().setActiveDatasource(selected)
+      set({ datasources, datasourcesStatus: 'ready' })
+    } catch (e) {
+      if (account !== accountRevision) return
+      set({ datasourcesStatus: 'error' })
+      throw e
+    }
   },
 
-  setActiveDatasource(id) {
-    try {
-      if (id) localStorage.setItem(DS_KEY, id)
-    } catch {
-      /* ignore */
+  setActiveDatasource(id, threadId) {
+    const previous = get().activeDatasourceId
+    if (id !== previous) {
+      try {
+        if (id) localStorage.setItem(DS_KEY, id)
+        else localStorage.removeItem(DS_KEY)
+      } catch {
+        /* ignore */
+      }
+      set((s) => ({
+        ...EMPTY_OUTPUTS,
+        activeDatasourceId: id,
+        activeThreadId: threadId ?? null,
+        datasourceRevision: s.datasourceRevision + 1,
+        editorDrafts: previous ? { ...s.editorDrafts, [previous]: s.editorSql } : s.editorDrafts,
+        editorSql: id ? s.editorDrafts[id] ?? '' : '',
+        terminalQueue: [],
+      }))
+    } else if (threadId !== undefined) {
+      set({ activeThreadId: threadId })
     }
-    set({ activeDatasourceId: id, highlight: EMPTY_HIGHLIGHT })
-    if (id && !get().schemaByDs[id]) void get().loadSchema(id)
+    if (id && !get().schemaByDs[id] && !get().schemaChecks[id]) void get().loadSchema(id)
   },
 
   async loadSchema(id, refresh = false) {
+    if (get().schemaLoading[id]) return null
     if (!refresh && get().schemaByDs[id]) return get().schemaByDs[id]
+    const started = performance.now()
+    const account = accountRevision
+    const elapsed = () => Math.round(performance.now() - started)
     set((s) => ({ schemaLoading: { ...s.schemaLoading, [id]: true } }))
     try {
       const schema = await api.schema(id)
-      set((s) => ({ schemaByDs: { ...s.schemaByDs, [id]: schema } }))
+      if (account !== accountRevision) return null
+      set((s) => ({
+        schemaByDs: { ...s.schemaByDs, [id]: schema },
+        schemaChecks: { ...s.schemaChecks, [id]: { elapsedMs: elapsed() } },
+      }))
       return schema
-    } catch {
+    } catch (e) {
+      if (account !== accountRevision) return null
+      set((s) => ({
+        schemaChecks: { ...s.schemaChecks, [id]: { elapsedMs: elapsed(), error: errorMessage(e) } },
+      }))
       return null
     } finally {
-      set((s) => ({ schemaLoading: { ...s.schemaLoading, [id]: false } }))
+      if (account === accountRevision) set((s) => ({ schemaLoading: { ...s.schemaLoading, [id]: false } }))
     }
   },
 
@@ -148,9 +198,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (q.length) set({ terminalQueue: [] })
     return q
   },
-  resetOutputs: () =>
-    set({
-      lastResult: null, lastWrite: null, lastError: null, chartSpec: null, highlight: EMPTY_HIGHLIGHT,
-      resultHistory: [], activeResultId: null,
-    }),
+  resetOutputs: () => set(EMPTY_OUTPUTS),
 }))
+
+useSessionStore.subscribe((state, previous) => {
+  if (state.user?.id === previous.user?.id) return
+  accountRevision += 1
+  useWorkspaceStore.setState((s) => ({
+    ...useWorkspaceStore.getInitialState(),
+    activeDatasourceId: storedDs(),
+    datasourceRevision: s.datasourceRevision + 1,
+  }))
+})

@@ -27,6 +27,7 @@ interface ChatState {
 }
 
 export const useChatStore = create<ChatState>((set, get) => {
+  let openRequest = 0
   const patchRun = (tid: string, fn: (r: LiveRun) => LiveRun) =>
     set((s) => ({ runs: { ...s.runs, [tid]: fn(s.runs[tid] ?? EMPTY_RUN) } }))
   const pushMessage = (tid: string, m: ChatMessage) =>
@@ -97,23 +98,37 @@ export const useChatStore = create<ChatState>((set, get) => {
     },
 
     async createThread(title) {
-      const ds = useWorkspaceStore.getState().activeDatasourceId
+      const { activeDatasourceId: ds, datasourceRevision, activeThreadId } = useWorkspaceStore.getState()
       if (!ds) throw new Error('Select a datasource first')
       const t = await api.createThread(ds, title)
       set((s) => ({ threads: [t, ...s.threads], messagesByThread: { ...s.messagesByThread, [t.id]: [] } }))
-      await get().openThread(t.id)
+      const current = useWorkspaceStore.getState()
+      if (current.datasourceRevision === datasourceRevision && current.activeThreadId === activeThreadId) {
+        ++openRequest
+        current.setActiveDatasource(t.datasource_id, t.id)
+        current.resetOutputs()
+      }
       return t
     },
 
     async openThread(id) {
+      const request = ++openRequest
       const ws = useWorkspaceStore.getState()
-      ws.setActiveThread(id)
-      ws.resetOutputs()
-      if (!id) return
-      if (get().runs[id]?.status === 'streaming') return
+      if (!id) {
+        ws.setActiveThread(null)
+        ws.resetOutputs()
+        return
+      }
+      const thread = get().threads.find((t) => t.id === id)
+      if (thread && get().runs[id]?.status === 'streaming') {
+        ws.setActiveDatasource(thread.datasource_id, id)
+        ws.resetOutputs()
+        return
+      }
       const detail = await api.thread(id)
-      if (useWorkspaceStore.getState().activeThreadId !== id) return
-      ws.setActiveDatasource(detail.thread.datasource_id)
+      if (request !== openRequest || useWorkspaceStore.getState().datasourceRevision !== ws.datasourceRevision) return
+      ws.setActiveDatasource(detail.thread.datasource_id, id)
+      ws.resetOutputs()
       set((s) => ({ messagesByThread: { ...s.messagesByThread, [id]: detail.messages } }))
       patchRun(id, (r) => ({
         ...r, status: detail.interrupt ? 'interrupted' : 'idle', pendingInterrupt: detail.interrupt,

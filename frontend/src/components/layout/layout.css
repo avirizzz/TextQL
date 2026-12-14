@@ -69,3 +69,6 @@
 .resize-handle[data-separator="active"] {
   @apply w-1 bg-primary;
 }
+
+.app-sidebar-sheet[data-side="left"] { @apply w-[min(85vw,18rem)] gap-0; }
+.app-sidebar-sheet .app-sidebar { @apply h-full w-full border-r-0; }

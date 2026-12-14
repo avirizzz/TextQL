@@ -26,7 +26,7 @@ export function useSqlActions(read: () => SqlSource) {
   const [fix, setFix] = useState<FixProposal | null>(null)
   const [explain, setExplain] = useState<ExplainResponse | null>(null)
   const [transpile, setTranspile] = useState<TranspileState | null>(null)
-  const [approval, setApproval] = useState<(ApprovalRequired & { sql: string }) | null>(null)
+  const [approval, setApproval] = useState<(ApprovalRequired & { sql: string; datasourceRevision: number }) | null>(null)
 
   const clearAnalysis = useCallback(() => {
     setValidation(null)
@@ -36,7 +36,7 @@ export function useSqlActions(read: () => SqlSource) {
   /** Runs `fn` with the current datasource + SQL, tracking the busy state and surfacing errors. */
   const guarded = useCallback(
     async <T,>(kind: Exclude<Busy, null>, fn: (ds: string, src: SqlSource) => Promise<T>): Promise<T | undefined> => {
-      const ds = useWorkspaceStore.getState().activeDatasourceId
+      const { activeDatasourceId: ds, datasourceRevision } = useWorkspaceStore.getState()
       const src = read()
       if (!ds) return void toast.error('Select a datasource first')
       if (!src.sql.trim()) return void toast.info('The editor is empty')
@@ -44,6 +44,7 @@ export function useSqlActions(read: () => SqlSource) {
       try {
         return await fn(ds, src)
       } catch (e) {
+        if (useWorkspaceStore.getState().datasourceRevision !== datasourceRevision) return
         const msg = errorMessage(e)
         if (kind === 'run') {
           const ws = useWorkspaceStore.getState()
@@ -67,11 +68,16 @@ export function useSqlActions(read: () => SqlSource) {
   )
 
   const execute = useCallback(
-    (sql: string, token?: string) =>
+    (sql: string, approved?: { token: string; datasourceRevision: number }) =>
       guarded('run', async (ds) => {
         const ws = useWorkspaceStore.getState()
-        const res = await api.runSql(ds, sql, token)
-        if (res.kind === 'approval') return setApproval({ ...res.data, sql })
+        if (approved && approved.datasourceRevision !== ws.datasourceRevision) return
+        const res = await api.runSql(ds, sql, approved?.token)
+        if (useWorkspaceStore.getState().datasourceRevision !== ws.datasourceRevision) {
+          if (res.kind === 'ok' && 'write' in res.data) refreshSchema(ds)
+          return
+        }
+        if (res.kind === 'approval') return setApproval({ ...res.data, sql, datasourceRevision: ws.datasourceRevision })
         setApproval(null)
         if ('write' in res.data) {
           ws.setLastWrite(res.data.write)
@@ -96,7 +102,9 @@ export function useSqlActions(read: () => SqlSource) {
     else toast.info('The editor is empty')
   }, [read, execute])
 
-  const approve = useCallback(() => approval && execute(approval.sql, approval.approval_token), [approval, execute])
+  const approve = useCallback(() => approval && execute(approval.sql, {
+    token: approval.approval_token, datasourceRevision: approval.datasourceRevision,
+  }), [approval, execute])
 
   const validate = useCallback(
     () => guarded('validate', async (ds, s) => setValidation(await api.validateSql(ds, s.sql))),

@@ -7,7 +7,7 @@ import { LogoMark } from './Logo'
 import { NAV_ITEMS } from './nav-items'
 import { UserMenu } from './UserMenu'
 
-export function NavRail() {
+export function NavRail({ openCompactSidebar }: { openCompactSidebar?: () => void }) {
   const { sidebarOpen, setSidebarOpen, theme, toggleTheme } = useUiStore()
   const onChat = useLocation().pathname === '/'
   return (
@@ -27,10 +27,11 @@ export function NavRail() {
           </li>
         ))}
       </ul>
-      {onChat && !sidebarOpen && (
+      {onChat && (openCompactSidebar || !sidebarOpen) && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Open sidebar" onClick={() => setSidebarOpen(true)}>
+            <Button variant="ghost" size="icon" aria-label="Open sidebar" id={openCompactSidebar ? 'open-compact-sidebar' : undefined}
+              onClick={openCompactSidebar ?? (() => setSidebarOpen(true))}>
               <SidebarSimple className="size-[18px]" />
             </Button>
           </TooltipTrigger>
