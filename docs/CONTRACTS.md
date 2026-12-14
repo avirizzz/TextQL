@@ -218,7 +218,9 @@ Extras: `documents.sanitize_identifiers`, `uploads.metadata(user_id, id)`, `Uplo
 # app/agent/deps.py
 @dataclass
 class AgentDeps: settings; registry: DatasourceRegistry; retriever: Retriever; memory: MemoryService;
-    sandboxes: SandboxManager; docs: SchemaDocs; session_factory (app.store.db.session_scope)
+    sandboxes: SandboxManager; docs: dict[str, SchemaDocs]; session_factory (app.store.db.session_scope)
+# Wiring lives in app/bootstrap.py (integrator): build_container(), index_datasource(), index_primaries(),
+# `async with open_agent(container) as agent` (AsyncSqliteSaver). API, evals and shell all use it.
 # app/agent/service.py
 class AgentService:
     def __init__(self, deps: AgentDeps, checkpointer, model_factory=None)   # model_factory for tests
