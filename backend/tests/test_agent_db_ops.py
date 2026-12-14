@@ -172,3 +172,22 @@ async def test_project_requirements_to_database(env):
     assert created.name == "Clinic" and created.tables == 3 and created.owner == "ana"
     con = sqlite3.connect(c.sandboxes.db_path(new_id))
     assert con.execute("SELECT name FROM patients").fetchall() == [("Ada",)]
+
+
+async def test_uploaded_requirements_document_is_read(env, monkeypatch, tmp_path):
+    from app.core.types import AttachmentRef
+    from app.multimodal import documents, uploads
+
+    c, user, ds = env
+    doc = tmp_path / "req.md"
+    doc.write_text("Gym: members, trainers, classes, bookings.")
+    seen = []
+    monkeypatch.setattr(uploads, "resolve", lambda uid, fid: doc)
+    monkeypatch.setattr(documents, "extract_text", lambda p: seen.append(p) or p.read_text())
+    design = {"name": "Gym", "summary": "Gym bookings.", "tables": [{"name": "members", "purpose": "people"}],
+              "ddl": "CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL)", "seed_sql": ""}
+    agent = service(c, {"intent": "design_project", "confidence": 0.9}, design)
+    ref = AttachmentRef(id="a" * 32, kind="document", name="req.md")
+    out = [e async for e in agent.astream(thread_id=thread(user, ds), user=user, datasource_id=ds,
+                                          message="Design a database for the attached requirements.", attachments=[ref])]
+    assert seen == [doc] and by(out, "schema")[0]["project"] is True

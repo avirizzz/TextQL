@@ -14,6 +14,12 @@ diagram of your database**.
   `.sql` / `.sqlite` / `.csv` / `.xlsx`. Snapshots let you roll back.
 - **SSH into a database (simulated).** A terminal tab behaves like an SSH + psql session; the agent can run
   commands there too. It is a sandboxed simulation, never a real SSH server.
+- **From requirements to a database.** Paste or upload project requirements; the agent proposes a schema on
+  the diagram, answers follow-ups, and creates the database (with sample rows) once you approve.
+- **Any operation, with your permission.** In chat or the SSH console the agent can query, update, and change
+  structure (CREATE/ALTER/DROP); nothing runs until you approve (passkey in chat, `yes` in the terminal).
+- **Studio (behind the scenes).** `http://localhost:5173/studio.html` replays any recorded request through
+  the pipeline: LangGraph nodes, LLM calls (model, tokens, timing), retrieval, SQL guard, approvals, database.
 - **Dialects.** SQLite executes. Generated SQL can be transpiled to Postgres/MySQL and, with the optional
   containers, tested with a live `EXPLAIN`.
 
@@ -49,6 +55,11 @@ diagram, terminal, sandboxes; no AI answers).
 
 Other commands: `make test` · `make evals` (live, uses your Groq key) · `make evals-offline` ·
 `make dialects-up` (optional Postgres/MySQL; then set `POSTGRES_TEST_URL` / `MYSQL_TEST_URL`).
+
+## Demo material
+
+`docs/demo/DEMO_PROMPTS.md` (copy-paste prompts for chat, SSH and the Studio) and
+`docs/demo/greenleaf_clinic_requirements.md` (a requirements document to upload).
 
 ## 5-minute demo
 

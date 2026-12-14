@@ -164,3 +164,23 @@ async def test_ask_streams_agent(box):
     s.agent = Agent()
     out = await run(s, "ask what?")
     assert "plan" in out and "SELECT 1" in out and "It is one." in out
+
+
+async def test_ask_change_waits_for_yes(box):
+    from app.agent.events import ev
+
+    c, make, _ = box
+    sb = c.sandboxes.create("analyst", "t", "starter")
+
+    class Agent:
+        async def shell_ask(self, user, ds_id, question):
+            yield ev("answer", text="Proposed.", proposal=True, sql="ALTER TABLE stores ADD COLUMN manager TEXT")
+
+    s = make(ds_id=sb.id)
+    s.agent = Agent()
+    out = await run(s, "ask add a manager column to stores")
+    assert "Type 'yes' to apply" in out
+    cols = lambda: [c_.name for t in c.registry.schema(sb.id, s.user, refresh=True)[0] if t.name == "stores" for c_ in t.columns]  # noqa: E731
+    assert "manager" not in cols()
+    await run(s, "yes")
+    assert "manager" in cols()

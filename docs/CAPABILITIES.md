@@ -8,7 +8,7 @@ unless noted. Honest as of the last commit; `docs/HANDOFF.md` lists the work to 
 |---|---|---|
 | Context understanding | ✅ | `agent/nodes/planning.py` (intent routing with conversation history); user can pin tables/columns on the diagram and the question is sent with that context (`frontend/src/stores/workspace.ts`) |
 | Reasoning | ✅ | `agent/operation_nodes.py` (plan + SQL draft, structured output) |
-| Planning / task decomposition | ◐ | `decompose` node exists (`agent/nodes/planning.py`) but multi-part questions are not yet fanned out in the graph |
+| Planning / task decomposition | ◐ | requirements → schema design (`agent/project.py`); `decompose` node exists (`agent/nodes/planning.py`) but multi-part questions are not yet fanned out in the graph |
 | Decision-making | ✅ | conditional routing in `agent/operation_graph.py` (answer / clarify / prepare / approval / execute) |
 | Self-reflection | ◐ | validation errors fed back into the next SQL attempt; no post-answer reflection step |
 | Adaptability | ◐ | retries escalate to a fallback model (`agent/llm.py`); no strategy switching |
@@ -33,7 +33,7 @@ unless noted. Honest as of the last commit; `docs/HANDOFF.md` lists the work to 
 | Database interaction | ✅ | guarded reads, approved sandbox writes (`tools/sql_exec.py`, `api/sql.py`) |
 | Web access | ◐ | `tools/web.py` + SSRF-safe `security/netguard.py`; reachable only from a tool-calling agent |
 | Code execution | ✅ | sandboxed `compute_over_rows` (`tools/compute.py`) |
-| Multimodality | ◐ | upload + image/doc ingestion modules (`multimodal/`); attachments not yet fed into the graph; voice removed by choice |
+| Multimodality | ◐ | uploaded documents (pdf/md/txt/sql) are read into the turn (`agent/operation_graph._attachment_text`), e.g. project requirements; images not yet wired; voice removed by choice |
 
 ## 4. Workflow & orchestration
 | Capability | Status | Where / notes |
@@ -81,7 +81,7 @@ unless noted. Honest as of the last commit; `docs/HANDOFF.md` lists the work to 
 | Caching | ◐ | schema + engine caches; no LLM-response cache (deliberately not enabled: prompts contain data) |
 | Model routing | ✅ | purpose-based cheap/strong/fallback (`agent/llm.py`) |
 | Scalability | ◐ | async API, SQLite app store; single-node design |
-| Observability | ◐ | per-run tokens/cost/latency in the UI (`api/insights.metrics`); LangSmith env wired but untested |
+| Observability | ✅ | per-run tokens/cost/latency (`api/insights.metrics`); full pipeline recording + replay in the Studio (`agent/trace_recorder.py`, `frontend/src/studio`); LangSmith env wired but untested |
 | Evaluation | ✅ | 60-question benchmark (`backend/evals/`), `make evals` |
 | Persistence | ✅ | checkpoints, memory, app DB survive restarts (`backend/var/`) |
 
