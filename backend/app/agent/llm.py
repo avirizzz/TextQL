@@ -31,6 +31,9 @@ TIERS = {"route": "cheap", "rerank": "cheap", "summarize": "cheap", "guard": "ch
          "generate": "strong", "answer": "strong", "decompose": "strong", "research": "strong"}
 
 
+OUTPUT_LIMITS = {"design": 8192}
+
+
 class LLMUnavailable(RuntimeError):
     """No LLM configured (missing key)."""
 
@@ -179,9 +182,10 @@ class ModelRouter:
         if not self.available:
             raise LLMUnavailable("no LLM configured")
         name = self.model_name(purpose, fallback=fallback)
-        if name not in self._models:
-            self._models[name] = self.factory(name, temperature=0, max_tokens=self.settings.llm_max_tokens)
-        return self._models[name]
+        limit = OUTPUT_LIMITS.get(purpose, self.settings.llm_max_tokens)  # whole-schema designs need room
+        if (name, limit) not in self._models:
+            self._models[(name, limit)] = self.factory(name, temperature=0, max_tokens=limit)
+        return self._models[(name, limit)]
 
     def _chain(self, purpose: str, fallback: bool) -> Any:
         primary = self.raw(purpose, fallback=fallback).with_retry(stop_after_attempt=2, wait_exponential_jitter=False)

@@ -67,7 +67,7 @@ class TraceRecorder(BaseCallbackHandler):
     def on_chain_start(self, serialized: Any, inputs: Any, *, run_id: Any, metadata: dict | None = None,
                        **kw: Any) -> None:
         node = (metadata or {}).get("langgraph_node")
-        if node and kw.get("name") == node:
+        if node and kw.get("name") == node and run_id not in self._open:
             self._open[run_id] = ("node", time.monotonic(), node)
             self._add("node_start", "langgraph", node, step=(metadata or {}).get("langgraph_step"))
 
@@ -79,6 +79,8 @@ class TraceRecorder(BaseCallbackHandler):
 
     def on_chat_model_start(self, serialized: Any, messages: list[list[Any]], *, run_id: Any,
                             metadata: dict | None = None, **kw: Any) -> None:
+        if run_id in self._open:  # the same call can reach us through more than one callback manager
+            return
         meta = metadata or {}
         msgs = messages[0] if messages else []
         purpose = meta.get("purpose", "llm")
