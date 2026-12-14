@@ -225,7 +225,10 @@ class AgentService:
     async def explain_sql(self, user, ds_id, sql) -> dict        # {explanation, steps:[...]}
     async def shell_ask(self, user, ds_id, question) -> AsyncIterator[AgentEvent]   # used by the terminal `ask`
 ```
-Events: see `app/agent/events.py` (`ev("node", node=..., status="start"|"end", label=..., ms=...)` etc.).
+Events: `app/agent/events.py` helper `ev(type, **data)`. **Payload shapes are canonical in
+`frontend/src/lib/event-types.ts`** (chart = `{spec: ChartSpec}`, tables = `{tables: [names], columns, scores,
+reasons}`, answer = `{text, confidence, caveats, followups, sources, sql, run_id}`, done.status ∈ completed|
+interrupted|failed|cancelled). Emit exactly those keys.
 Interrupt resume payloads: clarify `{answer: str}`; approve_query `{approved: bool}`; approve_write
 `{approved: bool, sql?: str}`. Without `groq_api_key` the service streams a `error` event with `recoverable=True` and
 `code="llm_unavailable"`, plus table suggestions from retrieval (manual mode).

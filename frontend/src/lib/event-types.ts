@@ -1,4 +1,4 @@
-// Agent SSE events (app/agent/events.py, CONTRACTS §6). Re-exported from types.ts.
+// Agent SSE event payloads. CANONICAL contract: the backend must emit exactly these shapes.
 import type { ChartSpec, PlanResult, QueryResult, ValidationResult } from './types'
 
 export type InterruptKind = 'clarify' | 'approve_query' | 'approve_write'
@@ -8,10 +8,23 @@ export type EventType =
 
 export interface RunStartedData { run_id: string; thread_id?: string; datasource_id?: string }
 export interface NodeData { node: string; status: 'start' | 'end'; label?: string; ms?: number }
-export interface PlanData { steps: string[]; intent?: string }
+export interface PlanData { steps: string[]; intent?: string; subtasks?: { id: string; question: string }[] }
 export interface TokenData { text: string; node?: string }
-export interface TablesData { tables: string[]; columns?: Record<string, string[]>; scores?: Record<string, number> }
-export interface SqlData { sql: string; attempt?: number; explanation?: string }
+export interface TablesData {
+  tables: string[]
+  columns?: Record<string, string[]>
+  scores?: Record<string, number>
+  reasons?: Record<string, string>
+}
+export interface SqlData {
+  sql: string
+  attempt?: number
+  dialect?: string
+  plan?: string[]
+  assumptions?: string[]
+  confidence?: number
+  explanation?: string
+}
 export type ValidationData = Partial<ValidationResult> & { ok: boolean; attempt?: number }
 export type ResultData = QueryResult & { sql?: string }
 export type ChartData = Partial<ChartSpec> & { spec?: ChartSpec }
@@ -28,11 +41,30 @@ export interface InterruptData {
   destructive?: boolean
   approval_token?: string
   message?: string
+  reason?: string
+  datasource_id?: string
 }
-export interface AnswerData { text: string; sql?: string; run_id?: string; suggestions?: string[] }
-export interface UsageData { tokens_in?: number; tokens_out?: number; cost_usd?: number; latency_ms?: number; model?: string; retries?: number }
+export interface SourceRef { kind: 'table' | 'glossary' | 'example' | 'web' | 'memory'; label: string; detail?: string }
+export interface AnswerData {
+  text: string
+  confidence?: number
+  caveats?: string[]
+  followups?: string[]
+  sources?: SourceRef[]
+  sql?: string
+  run_id?: string
+}
+export interface ModelCall { model: string; purpose: string; tokens_in: number; tokens_out: number; ms: number }
+export interface UsageData {
+  tokens_in?: number
+  tokens_out?: number
+  cost_usd?: number
+  latency_ms?: number
+  retries?: number
+  model_calls?: ModelCall[]
+}
 export interface ErrorData { message: string; code?: string; recoverable?: boolean; suggestions?: string[]; tables?: string[] }
-export interface DoneData { run_id?: string; status?: string }
+export interface DoneData { run_id?: string; status?: 'completed' | 'interrupted' | 'failed' | 'cancelled' }
 
 export interface EventDataMap {
   run_started: RunStartedData
