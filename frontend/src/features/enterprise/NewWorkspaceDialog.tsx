@@ -23,18 +23,22 @@ export function NewWorkspaceDialog({ open, onOpenChange }: Props) {
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
-  const ready = (text.trim().length >= 20 || file) && !busy
+  const ready = name.trim().length >= 2 && (text.trim().length >= 20 || file) && !busy
 
   const start = async () => {
     setBusy(true)
     try {
+      // Create the (empty) workspace first and move into it; the design conversation happens inside it
+      const created = await api.createWorkspace(name.trim())
       const refs = file ? [await api.upload(file)] : []
-      const called = name.trim() ? ` called "${name.trim()}"` : ''
-      const source = file ? 'the attached requirements' : 'this project'
-      const message = `Design a new database${called} for ${source}.${text.trim() ? `\n\n${text.trim()}` : ''}`
-      useWorkspaceStore.getState().setActiveThread(null)  // start a fresh conversation for the design
+      const ws = useWorkspaceStore.getState()
+      await ws.loadDatasources()
+      ws.setActiveDatasource(created.id)
+      ws.setActiveThread(null)
       navigate('/')
       onOpenChange(false)
+      const source = file ? 'the attached requirements' : 'this project'
+      const message = `Design a new database called "${name.trim()}" for ${source}.${text.trim() ? `\n\n${text.trim()}` : ''}`
       await useChatStore.getState().send(message.slice(0, 4000), refs)
     } catch (e) {
       toast.error(errorMessage(e))
@@ -54,7 +58,7 @@ export function NewWorkspaceDialog({ open, onOpenChange }: Props) {
           </DialogDescription>
         </DialogHeader>
         <div className="nw-body">
-          <Label htmlFor="nw-name">Workspace name (optional)</Label>
+          <Label htmlFor="nw-name">Workspace name</Label>
           <Input id="nw-name" value={name} maxLength={60} placeholder="e.g. Greenleaf Clinic"
             onChange={(e) => setName(e.target.value)} />
           <Label htmlFor="nw-text">What should it track?</Label>

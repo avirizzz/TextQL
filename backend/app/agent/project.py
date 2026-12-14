@@ -112,6 +112,14 @@ async def design_project(state: AgentState) -> AgentState:
     return {"direct": "\n".join(lines), "project": project}
 
 
+def _empty_own_workspace(ctx) -> bool:
+    ds = ctx.deps.registry.get(ctx.ds_id, ctx.user)
+    if ds.kind != "sandbox" or ds.workspace_profile:
+        return False
+    info = ctx.deps.sandboxes.get(ds.id)
+    return info.owner == ctx.user.username and info.tables == 0
+
+
 async def create_project(state: AgentState) -> AgentState:
     ctx = run_ctx()
     draft = state.get("project") or {}
@@ -126,6 +134,15 @@ async def create_project(state: AgentState) -> AgentState:
     script = draft.get("ddl", "") + ";\n" + draft.get("seed", "")
     if await asyncio.to_thread(check_script, draft.get("ddl", ""), draft.get("seed", "")):
         return {"direct": "The design no longer builds cleanly; ask me to revise it.", "project_create": False}
+    if await asyncio.to_thread(_empty_own_workspace, ctx):  # started from "New workspace": build it right here
+        info = await asyncio.to_thread(ctx.deps.sandboxes.apply_script, ctx.ds_id, script)
+        ctx.deps.registry.invalidate(ctx.ds_id)
+        schemas, fingerprint = ctx.deps.registry.schema(ctx.ds_id, ctx.user, refresh=True)
+        await asyncio.to_thread(ctx.deps.retriever.index_datasource, ctx.ds_id, schemas, None, fingerprint)
+        emit("schema", mode="applied", changes=[], tables=[t.name for t in schemas], note="Built.")
+        return {"direct": f"Built **{info.name}** with {info.tables} tables and sample rows. You can query it, "
+                          "change it or open it in the SSH terminal right away.",
+                "project_create": False, "project": {}, "open_datasource": info.id}
     info = await asyncio.to_thread(ctx.deps.sandboxes.create_from_sql, ctx.user.username, draft.get("name", "Project"),
                                    script)
     return {"direct": f"Created **{info.name}** ({info.tables} tables). It's now in your workspace list and "

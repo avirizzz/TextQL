@@ -191,3 +191,19 @@ async def test_uploaded_requirements_document_is_read(env, monkeypatch, tmp_path
     out = [e async for e in agent.astream(thread_id=thread(user, ds), user=user, datasource_id=ds,
                                           message="Design a database for the attached requirements.", attachments=[ref])]
     assert seen == [doc] and by(out, "schema")[0]["project"] is True
+
+
+async def test_design_builds_into_the_empty_new_workspace(env):
+    c, user, _ = env
+    ws = c.sandboxes.create_from_sql("ana", "Gym", "").id
+    design = {"name": "Gym", "summary": "Gym.", "tables": [{"name": "members", "purpose": "people"}],
+              "ddl": "CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+              "seed_sql": "INSERT INTO members VALUES (1, 'Sam')"}
+    agent = service(c, {"intent": "design_project", "confidence": 0.9}, design,
+                    {"intent": "design_project", "confidence": 0.9})
+    tid = thread(user, ws)
+    await run(agent, tid, user, ws, "Design a new database called Gym for this project: members and classes.")
+    await run(agent, tid, user, ws, "create the database")
+    done = await run(agent, tid, user, ws, resume={"approved": True})
+    assert by(done, "answer")[0]["open_datasource"] == ws  # built in place, no second database
+    assert c.sandboxes.get(ws).tables == 1 and len(c.sandboxes.list("ana")) == 2  # starter + Gym

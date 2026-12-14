@@ -149,6 +149,12 @@ class SandboxManager:
             if conn.in_transaction:
                 raise SandboxError("SQL script left a transaction open")
 
+    def apply_script(self, sandbox_id: str, sql: str) -> SandboxInfo:
+        """Run a guarded script inside an existing sandbox (e.g. build an approved design into it)."""
+        with self._locked():
+            self._run_script(self.db_path(sandbox_id), sql)
+        return self.get(sandbox_id)
+
     def _copy(self, source: Path, target: Path) -> None:
         deadline = monotonic() + 30
         with closing(self._readonly(source)) as src, closing(sqlite3.connect(target)) as dst:

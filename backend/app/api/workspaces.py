@@ -93,3 +93,22 @@ def one_time_key(request: Request, action_id: str, user: UserCtx = Writer, c: Co
     except AccessError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     return {"passkey": key, "expires_in": lifetime}
+
+
+class NewWorkspaceIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60,
+                                           pattern=r"^[\w][\w .,&'()-]*$")]
+
+
+@router.post("/workspaces", status_code=201)
+@limiter.limit("10/minute")
+def create_workspace(request: Request, body: NewWorkspaceIn, user: UserCtx = Depends(require_perm("sandbox")),
+                     c: Container = Cont) -> dict:
+    """An empty workspace the agent designs and builds from the user's requirements."""
+    try:
+        info = c.sandboxes.create_from_sql(user.username, body.name, "")
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:200] or "could not create workspace") from None
+    c.registry.list(user)  # refresh the registry's view so the new workspace is resolvable at once
+    record(request, user, "workspace.create", info.id, {"name": body.name})
+    return info.model_dump(mode="json")

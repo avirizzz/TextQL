@@ -70,6 +70,7 @@ export const api = {
   checkpoints: (id: string) => request<Checkpoint[]>(`/threads/${id}/checkpoints`),
   cancelThread: (id: string) => json<{ cancelled: boolean }>(`/threads/${id}/cancel`),
   upload: (file: File) => uploadFile('/uploads', file),
+  createWorkspace: (name: string) => json<SandboxInfo>('/workspaces', { name }),
   importUpload: (id: string, sandbox_id: string, table: string) =>
     json<{ rows: number }>(`/uploads/${id}/import`, { sandbox_id, table }),
 

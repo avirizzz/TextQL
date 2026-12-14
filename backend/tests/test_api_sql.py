@@ -47,3 +47,11 @@ def test_transpile_and_unauthenticated(client):
     t = post(client, "/api/sql/transpile", {"sql": "SELECT date('now')", "source": "sqlite", "target": "postgres"})
     assert t.status_code == 200 and t.json()["ok"]
     assert post(client, "/api/sql/fix", {"datasource_id": "retail", "sql": "SELECT 1", "error": "x"}).status_code == 503
+
+
+def test_create_empty_workspace(client):
+    login(client)
+    r = post(client, "/api/workspaces", {"name": "Greenleaf Clinic"})
+    assert r.status_code == 201 and r.json()["tables"] == 0
+    assert r.json()["id"] in {d["id"] for d in client.get("/api/datasources").json()}
+    assert post(client, "/api/workspaces", {"name": "../etc"}).status_code == 422
