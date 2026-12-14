@@ -12,6 +12,9 @@ from app.db.introspect import get_schema
 from app.db.models import TableSchema
 from app.tools import sql_exec
 
+# Tests must not read the developer's real backend/.env (passwords, DB URLs, API keys)
+Settings.model_config["env_file"] = None
+
 
 @pytest.fixture
 def b2_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
