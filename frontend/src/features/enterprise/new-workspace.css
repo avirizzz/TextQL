@@ -1,0 +1,12 @@
+@reference "@/index.css";
+
+.nw-dialog { @apply sm:max-w-lg; }
+.nw-title { @apply flex items-center gap-2; }
+.nw-title svg { color: var(--primary); }
+.nw-body { @apply flex flex-col gap-2; }
+.nw-file { @apply mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-sm text-muted-foreground; }
+.nw-file:hover { border-color: var(--primary); }
+.nw-file svg { @apply size-4 shrink-0; }
+.nw-file input { @apply sr-only; }
+.ds-head { @apply flex items-center justify-between; }
+.ds-new { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground; }

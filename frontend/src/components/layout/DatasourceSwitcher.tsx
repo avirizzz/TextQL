@@ -1,5 +1,6 @@
-import { useId } from 'react'
-import { Lock, PencilSimple } from '@phosphor-icons/react'
+import { useId, useState } from 'react'
+import { Lock, PencilSimple, Plus } from '@phosphor-icons/react'
+import { NewWorkspaceDialog } from '@/features/enterprise/NewWorkspaceDialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import type { Datasource } from '@/lib/types'
@@ -18,9 +19,14 @@ export function KindBadge({ ds }: { ds: Datasource }) {
 export function DatasourceSwitcher() {
   const labelId = useId()
   const { datasources, activeDatasourceId, setActiveDatasource } = useWorkspaceStore()
+  const [creating, setCreating] = useState(false)
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={labelId} className="eyebrow">Datasource</label>
+      <div className="ds-head">
+        <label htmlFor={labelId} className="eyebrow">Workspace</label>
+        <button type="button" className="ds-new" onClick={() => setCreating(true)}><Plus /> New</button>
+      </div>
+      <NewWorkspaceDialog open={creating} onOpenChange={setCreating} />
       <Select value={activeDatasourceId ?? ''} onValueChange={setActiveDatasource} disabled={!datasources.length}>
         <SelectTrigger id={labelId} className="w-full" aria-label="Datasource">
           <SelectValue placeholder="Select datasource" />

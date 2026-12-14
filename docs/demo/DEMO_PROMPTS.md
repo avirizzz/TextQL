@@ -10,6 +10,10 @@ behind-the-scenes view, open **http://localhost:5173/studio.html** in a second w
 ---
 
 ## 1. Project requirements → new database
+Easiest: click **+ New** next to the workspace switcher (top-left TextQL menu), **New workspace** on the
+Workspaces page, or **Create a new workspace from your requirements** on the empty chat screen. Give it a name,
+describe the project or attach `greenleaf_clinic_requirements.md`, and press **Design it**. Or do it by hand:
+
 1. In chat, attach `docs/demo/greenleaf_clinic_requirements.md` (paperclip) and send:
    `Design a database for the attached requirements.`
    → the diagram shows the proposed tables (Simple view), the chat lists them and the SQL card holds the DDL.
