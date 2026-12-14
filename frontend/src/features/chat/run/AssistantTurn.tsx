@@ -5,6 +5,7 @@ import { derive } from '../derive'
 import { InterruptCard } from '../interrupts/InterruptCard'
 import { Markdown } from '../Markdown'
 import { AgentTrace } from './AgentTrace'
+import { AssistantFrame, type TurnStatus } from './AssistantFrame'
 import { AnswerMeta } from './AnswerMeta'
 import { ErrorCard } from './ErrorCard'
 import { Feedback } from './Feedback'
@@ -34,25 +35,35 @@ export function AssistantTurn({ events, text, live, runId, interrupt, error, onA
   const finished = !live && !interrupt
   const progress = d.result ? (d.plan?.steps.length ?? 1) - 1 : d.attempts.length ? Math.ceil((d.plan?.steps.length ?? 0) / 2) : 0
 
+  let status: TurnStatus | undefined
+  if (interrupt) status = interrupt.kind === 'clarify' ? 'clarification' : 'approval'
+  else if (err) status = 'error'
+  else if (live) status = 'running'
+  const hasEvidence = !!(d.nodes.length || d.plan || d.tables || d.attempts.length || d.chart || d.shells.length)
+
   return (
-    <div className="turn">
-      <AgentTrace nodes={d.nodes} live={live} />
-      {d.plan && <PlanSteps plan={d.plan} done={finished && !err} progress={progress} />}
-      {d.tables && <TableChips data={d.tables} />}
-      {d.attempts.map((a, i) => (
-        <SqlCard
-          key={`${a.attempt}-${i}`} a={a} final={i === d.attempts.length - 1}
-          retried={i < d.attempts.length - 1}
-        />
-      ))}
-      {d.chart && <ChartHint spec={d.chart} />}
-      {d.shells.map((s, i) => <ShellBlock key={i} s={s} />)}
+    <AssistantFrame status={status}>
       {interrupt && <InterruptCard data={interrupt} />}
       {err && <ErrorCard e={err} onRetry={onRetry} />}
       {text && (
-        <div className="turn-answer" data-live={live}>
+        <div className="turn-answer">
           <Markdown text={text} />
           {live && <span className="turn-caret" aria-hidden />}
+        </div>
+      )}
+      {hasEvidence && (
+        <div className="turn-evidence" data-after-answer={!!text}>
+          <AgentTrace nodes={d.nodes} live={live} />
+          {d.plan && <PlanSteps plan={d.plan} done={finished && !err} progress={progress} />}
+          {d.tables && <TableChips data={d.tables} />}
+          {d.attempts.map((a, i) => (
+            <SqlCard
+              key={`${a.attempt}-${i}`} a={a} final={i === d.attempts.length - 1}
+              retried={i < d.attempts.length - 1}
+            />
+          ))}
+          {d.chart && <ChartHint spec={d.chart} />}
+          {d.shells.map((s, i) => <ShellBlock key={i} s={s} />)}
         </div>
       )}
       {d.answer && finished && <AnswerMeta a={d.answer} onAsk={onAsk} disabled={false} />}
@@ -63,6 +74,6 @@ export function AssistantTurn({ events, text, live, runId, interrupt, error, onA
           {runId && text && !err && <Feedback runId={runId} />}
         </div>
       )}
-    </div>
+    </AssistantFrame>
   )
 }

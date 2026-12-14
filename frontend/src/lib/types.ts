@@ -27,6 +27,7 @@ export interface Datasource {
   readonly: boolean
   owner: string | null
   description: string
+  workspace_profile?: "workforce" | "client_ops" | null
 }
 
 export interface AttachmentRef {
@@ -225,6 +226,6 @@ export interface AuditEvent {
   hash: string
 }
 export interface AuditVerify { ok: boolean; broken_id: number | null }
-export interface Health { ok: boolean; llm: boolean; datasources: number | string[]; index: boolean | string }
+export interface Health { ok: boolean; llm: boolean; datasources: number | string[]; index: boolean | string; enterprise?: boolean }
 export interface AdminUser extends User { disabled: boolean; created_at: string }
 export interface EvalReport { [k: string]: JsonValue }

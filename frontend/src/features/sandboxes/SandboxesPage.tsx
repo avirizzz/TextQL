@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
+import { WorkspaceCatalog } from '@/features/enterprise/WorkspaceCatalog'
+import { api } from '@/lib/api'
 import { Page } from '@/features/observability/Page'
 import type { SandboxInfo } from '@/lib/types'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -23,6 +26,7 @@ type Dialog =
 export function SandboxesPage() {
   const navigate = useNavigate()
   const { templates, sandboxes } = useSandboxQueries()
+  const health = useQuery({ queryKey: ['health'], queryFn: api.health })
   const mutations = useSandboxMutations()
   const [dialog, setDialog] = useState<Dialog>(null)
   const close = () => setDialog(null)
@@ -36,6 +40,9 @@ export function SandboxesPage() {
     } else setDialog({ kind: a, sandbox: sb })
   }
 
+  if (health.data?.enterprise) {
+    return <WorkspaceCatalog entries={sandboxes.data} failed={sandboxes.isError} retry={() => void sandboxes.refetch()} />
+  }
   return (
     <Page label="Sandboxes">
       <SandboxHero onCreate={() => setDialog({ kind: 'create' })} onClone={() => setDialog({ kind: 'clone' })} />

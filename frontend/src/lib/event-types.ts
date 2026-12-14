@@ -40,6 +40,9 @@ export interface InterruptData {
   validation?: ValidationResult
   destructive?: boolean
   approval_token?: string
+  action_id?: string
+  channel?: "database" | "terminal"
+  requires_passkey?: boolean
   message?: string
   reason?: string
   datasource_id?: string
@@ -87,5 +90,5 @@ export type AgentEvent = { [K in EventType]: { type: K; data: EventDataMap[K] } 
 
 export type ResumePayload =
   | { answer: string } // clarify
-  | { approved: boolean; sql?: string } // approve_query / approve_write
+  | { approved: boolean; sql?: string; passkey?: string } // approve_query / approve_write
 

@@ -1,0 +1,25 @@
+@reference "@/index.css";
+
+.enterprise-gate { @apply grid h-full min-h-0 place-items-center overflow-auto p-6; }
+.enterprise-access-card { @apply grid w-full max-w-md gap-3 rounded-md p-6; }
+.enterprise-access-card h2 { @apply text-xl font-semibold tracking-tight; }
+.enterprise-access-card p, .enterprise-keyline, .enterprise-once { @apply text-sm text-muted-foreground; }
+.enterprise-icon { @apply grid size-11 place-items-center rounded-sm border border-primary/40 bg-primary/8 text-primary; }
+.enterprise-icon svg { @apply size-6; }
+.enterprise-form { @apply mt-2 grid gap-2 text-sm font-medium; }
+.enterprise-form button { @apply justify-self-start; }
+.enterprise-enroll { @apply mt-3 border-t pt-3 text-sm; }
+.enterprise-enroll summary, .enterprise-once summary { @apply cursor-pointer underline-offset-4 hover:underline; }
+.enterprise-keyline { @apply mt-3 flex flex-wrap items-center gap-2; }
+.enterprise-code { @apply block break-all rounded-sm border bg-muted px-2 py-1 text-xs text-foreground; }
+.enterprise-access-card .enterprise-error, .enterprise-approval .enterprise-error { @apply text-sm text-destructive; }
+.enterprise-approval { @apply grid gap-3; }
+.enterprise-approval-top, .enterprise-approval-key { @apply flex flex-wrap items-center gap-2; }
+.enterprise-approval-top svg { @apply size-4 text-primary; }
+.enterprise-approval-top span { @apply ml-auto text-xs text-muted-foreground; }
+.enterprise-action-field { @apply grid max-w-sm gap-1.5 text-sm; }
+.enterprise-catalog { @apply grid gap-4 md:grid-cols-2; }
+.enterprise-workspace-card { @apply flex min-w-0 flex-col gap-3 p-5; }
+.enterprise-workspace-card h2 { @apply text-lg font-semibold; }
+.enterprise-workspace-card p { @apply flex-1 text-sm text-muted-foreground; }
+.enterprise-workspace-card .enterprise-keyline { @apply mt-0; }

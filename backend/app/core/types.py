@@ -3,11 +3,19 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Role = Literal["admin", "analyst", "viewer"]
 DatasourceKind = Literal["primary", "sandbox", "external"]
 Dialect = Literal["sqlite", "postgres", "mysql"]
+
+
+class AgentAccess(BaseModel):
+    employee_id: int
+    employee_agent_id: str
+    employee_code: str
+    profile: str
+    session_id: str = Field(repr=False)
 
 
 class UserCtx(BaseModel):
@@ -15,6 +23,9 @@ class UserCtx(BaseModel):
     username: str
     role: Role
     allowed_tables: list[str] | None = None  # None = all tables
+
+    approval_session: str | None = Field(None, exclude=True, repr=False)
+    agent_access: AgentAccess | None = Field(None, exclude=True, repr=False)
 
     @property
     def can_write(self) -> bool:
@@ -29,6 +40,7 @@ class Datasource(BaseModel):
     readonly: bool = True
     owner: str | None = None
     description: str = ""
+    workspace_profile: Literal["workforce", "client_ops"] | None = None
 
 
 class AttachmentRef(BaseModel):

@@ -4,7 +4,7 @@ import { TerminalToolbar } from './TerminalToolbar'
 import { useTerminalSession } from './useTerminalSession'
 import './terminal.css'
 
-/** Simulated shell (xterm.js) over WebSocket for the active datasource. */
+/** Database terminal (xterm.js) over WebSocket for the active datasource. */
 export function TerminalPanel() {
   const hostRef = useRef<HTMLDivElement>(null)
   const dsId = useWorkspaceStore((s) => s.activeDatasourceId)

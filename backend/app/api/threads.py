@@ -21,9 +21,11 @@ def own_thread(user: UserCtx, thread_id: str) -> ThreadOut:
 
 
 @router.get("", response_model=list[ThreadOut])
-def list_threads(user: UserCtx = Reader) -> list[ThreadOut]:
+def list_threads(user: UserCtx = Reader, c: Container = Depends(get_container)) -> list[ThreadOut]:
+    visible = {d.id for d in c.registry.list(user)} if c.enterprise else None
     with session_scope() as s:
-        return [ThreadOut.model_validate(t) for t in repo.list_threads(s, user.id)]
+        return [ThreadOut.model_validate(t) for t in repo.list_threads(s, user.id)
+                if visible is None or t.datasource_id in visible]
 
 
 @router.post("", response_model=ThreadOut, status_code=201)

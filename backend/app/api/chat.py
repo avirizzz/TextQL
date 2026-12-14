@@ -1,14 +1,16 @@
 """Chat streaming: send a message, resume an interrupt, cancel a run."""
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sse_starlette.sse import EventSourceResponse
 
 from app import config as cfg
-from app.api.deps import get_container, get_ds, record, require_agent, require_perm
+from app.api.deps import get_container, record, require_agent, require_perm
 from app.api.schemas import MessageIn, ResumeIn
 from app.api.streaming import sse_run
 from app.api.threads import own_thread
+from app.api.workspaces import for_agent
 from app.bootstrap import Container
 from app.core.types import AttachmentRef, UserCtx
 from app.multimodal import uploads
@@ -42,11 +44,13 @@ def _stream(request: Request, thread_id: str, user: UserCtx, ds_id: str, **kwarg
 async def send_message(request: Request, thread_id: str, body: MessageIn, user: UserCtx = Asker,
                        c: Container = Depends(get_container), _a: Any = Depends(require_agent)) -> EventSourceResponse:
     thread = own_thread(user, thread_id)
-    get_ds(c, thread.datasource_id, user)
+    user = for_agent(c, user, thread.datasource_id)
     refs = _attachments(user, body.attachments)
     message = clean_user_text(body.message).strip()
     if not message:
         raise HTTPException(status_code=422, detail="message is empty")
+    if re.search(r"\b(?:wk_|op_)[A-Za-z0-9_-]{20,}\b", message):
+        raise HTTPException(status_code=422, detail="Enter passkeys in the access or approval form.")
     record(request, user, "chat.message", thread_id, {"chars": len(message), "attachments": len(refs)})
     return await _stream(request, thread_id, user, thread.datasource_id, message=message, attachments=refs)
 
@@ -56,7 +60,7 @@ async def send_message(request: Request, thread_id: str, body: MessageIn, user: 
 async def resume(request: Request, thread_id: str, body: ResumeIn, user: UserCtx = Asker,
                  c: Container = Depends(get_container), _a: Any = Depends(require_agent)) -> EventSourceResponse:
     thread = own_thread(user, thread_id)
-    get_ds(c, thread.datasource_id, user)
+    user = for_agent(c, user, thread.datasource_id)
     payload = body.payload.model_dump(exclude_none=True)
     if not payload:
         raise HTTPException(status_code=422, detail="empty resume payload")

@@ -79,7 +79,7 @@ def get_current_user(request: Request, s: Session = Depends(get_session)) -> Use
     user = get_user(s, uid)  # role is re-read each request so disabling is immediate
     if user is None or user.disabled:
         raise _unauth("invalid or expired session")
-    ctx = to_ctx(user)
+    ctx = to_ctx(user).model_copy(update={"approval_session": claims["jti"]})
     request.state.user = ctx
     return ctx
 
@@ -109,9 +109,10 @@ def ws_user(websocket: WebSocket) -> UserCtx | None:
     if not token:
         return None
     try:
-        uid = int(decode_session_token(token)["sub"])
+        claims = decode_session_token(token)
+        uid = int(claims["sub"])
     except (jwt.InvalidTokenError, ValueError):
         return None
     with session_scope() as s:
         user = get_user(s, uid)
-        return to_ctx(user) if user is not None and not user.disabled else None
+        return to_ctx(user).model_copy(update={"approval_session": claims["jti"]}) if user is not None and not user.disabled else None

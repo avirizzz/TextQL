@@ -42,7 +42,7 @@ export function CommandPalette() {
         <CommandEmpty>No results.</CommandEmpty>
         <CommandGroup heading="Actions">
           <CommandItem onSelect={run(() => { navigate('/'); newChat() })}><ChatCircleText /> New chat</CommandItem>
-          <CommandItem onSelect={run(() => { navigate('/'); setWorkbenchTab('terminal') })}>
+          <CommandItem onSelect={run(() => { navigate('/#workbench'); setWorkbenchTab('terminal') })}>
             <TerminalWindow /> Open terminal
           </CommandItem>
           <CommandItem onSelect={run(toggleTheme)}>

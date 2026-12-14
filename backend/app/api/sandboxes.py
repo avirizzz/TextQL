@@ -13,6 +13,7 @@ from app.api.schemas import NAME, RestoreIn, SandboxClone, SandboxCreate, Snapsh
 from app.bootstrap import Container
 from app.core.types import UserCtx
 from app.db.sandbox import SandboxError, SandboxInfo, SnapshotInfo, TemplateInfo
+from app.workspaces.catalog import PROFILES
 from app.multimodal.uploads import UploadError, resolve, save_upload
 
 router = APIRouter(prefix="/sandboxes", tags=["sandboxes"], dependencies=[Depends(require_perm("sandbox"))])
@@ -22,16 +23,20 @@ Cont = Depends(get_container)
 
 @router.get("/templates", response_model=list[TemplateInfo])
 def templates(c: Container = Cont) -> list[TemplateInfo]:
-    return c.sandboxes.list_templates()
+    return [t for t in c.sandboxes.list_templates() if not c.enterprise or t.id in PROFILES]
 
 
 @router.get("", response_model=list[SandboxInfo])
 def list_sandboxes(user: UserCtx = User, c: Container = Cont) -> list[SandboxInfo]:
-    return c.sandboxes.list(None if user.role == "admin" else user.username)
+    return c.enterprise.for_owner(user.username) if c.enterprise else c.sandboxes.list(
+        None if user.role == "admin" else user.username,
+    )
 
 
 @router.post("", response_model=SandboxInfo, status_code=201)
 def create(request: Request, body: SandboxCreate, user: UserCtx = User, c: Container = Cont) -> SandboxInfo:
+    if c.enterprise:
+        raise HTTPException(status_code=409, detail="These workspaces are managed for you.")
     try:
         info = c.sandboxes.create(user.username, body.name, body.template)
     except (SandboxError, ValueError) as exc:
@@ -42,6 +47,8 @@ def create(request: Request, body: SandboxCreate, user: UserCtx = User, c: Conta
 
 @router.post("/clone", response_model=SandboxInfo, status_code=201)
 def clone(request: Request, body: SandboxClone, user: UserCtx = User, c: Container = Cont) -> SandboxInfo:
+    if c.enterprise:
+        raise HTTPException(status_code=409, detail="These workspaces are managed for you.")
     ds = get_ds(c, body.source_id, user)
     if ds.kind == "primary":
         if user.allowed_tables is not None:  # a full copy would bypass the table ACL
@@ -60,6 +67,8 @@ def clone(request: Request, body: SandboxClone, user: UserCtx = User, c: Contain
 @router.post("/import", response_model=SandboxInfo, status_code=201)
 async def import_file(request: Request, file: UploadFile, name: str = Form(max_length=60, pattern=NAME),
                       user: UserCtx = User, c: Container = Cont) -> SandboxInfo:
+    if c.enterprise:
+        raise HTTPException(status_code=409, detail="These workspaces are managed for you.")
     ext = (file.filename or "").rsplit(".", 1)[-1].lower()
     if ext not in {"sql", "sqlite", "csv", "xlsx"}:
         raise HTTPException(status_code=415, detail="import supports .sql, .sqlite, .csv and .xlsx")
@@ -96,6 +105,8 @@ def _import(request: Request, c: Container, user: UserCtx, filename: str, name: 
 
 @router.delete("/{sandbox_id}", status_code=204)
 def delete(request: Request, sandbox_id: str, user: UserCtx = User, c: Container = Cont) -> Response:
+    if c.enterprise:
+        raise HTTPException(status_code=409, detail="These workspaces are managed for you.")
     info = own_sandbox(c, sandbox_id, user)
     c.registry.invalidate(info.id)
     try:
@@ -122,6 +133,8 @@ def snapshot(request: Request, sandbox_id: str, body: SnapshotIn, user: UserCtx 
 def restore(request: Request, sandbox_id: str, body: RestoreIn, user: UserCtx = User,
             c: Container = Cont) -> Response:
     info = own_sandbox(c, sandbox_id, user)
+    if c.enterprise:
+        raise HTTPException(status_code=409, detail="Snapshot restore requires workspace maintenance.")
     c.registry.invalidate(info.id)  # release open connections before the file is replaced
     try:
         c.sandboxes.restore(info.id, body.snapshot_id)

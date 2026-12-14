@@ -6,7 +6,7 @@ from app.shell.ansi import Style
 from app.shell.render import render_result
 
 LOCAL = [
-    ("ssh <user>@<datasource>", "connect to a datasource (simulated SSH)"),
+    ("ssh <user>@<datasource>", "connect to a workspace"),
     ("ls | \\l", "list datasources you can access"),
     ("whoami", "show current user, role and ACL"),
     ("history", "show command history"),

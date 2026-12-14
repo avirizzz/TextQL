@@ -1,0 +1,90 @@
+@reference "@/index.css";
+
+.workspace-menu-trigger {
+  @apply inline-flex h-full shrink-0 items-center gap-3 rounded-sm px-2 text-foreground outline-none transition-colors;
+}
+.workspace-menu-trigger:hover,
+.workspace-menu-trigger[data-state="open"] { @apply bg-accent; }
+.workspace-menu-trigger:focus-visible { @apply ring-2 ring-ring ring-inset; }
+.workspace-menu-trigger .logo-mark { width: 2.75rem; height: 2.75rem; }
+.menu-caret { @apply text-muted-foreground transition-transform; }
+.workspace-menu-trigger[data-state="open"] .menu-caret { transform: rotate(180deg); }
+
+.workspace-menu-backdrop {
+  @apply fixed inset-0 z-40 bg-black/20;
+  backdrop-filter: blur(3px);
+}
+.workspace-menu-backdrop[data-state="open"] { animation: menu-backdrop-in 220ms ease-out both; }
+.workspace-menu-backdrop[data-state="closed"] { animation: menu-backdrop-in 140ms ease-in reverse both; }
+.workspace-menu {
+  @apply fixed z-50 flex min-h-0 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground outline-none;
+  top: 4rem;
+  left: 0.75rem;
+  width: min(30rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 4.75rem);
+  border-color: color-mix(in srgb, var(--foreground) 22%, var(--border));
+  box-shadow: 0 22px 65px -22px rgb(0 0 0 / 60%), 3px 4px 0 0 var(--brutal-shadow-color);
+  transform-origin: 1.5rem 0;
+}
+.workspace-menu[data-state="open"] { animation: menu-reveal 320ms cubic-bezier(.17,.88,.27,1) both; }
+.workspace-menu[data-state="closed"] { animation: menu-leave 140ms ease-in both; }
+.workspace-menu-head {
+  @apply flex min-h-14 shrink-0 items-center justify-between gap-3 border-b px-4 py-2;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 11%, var(--popover)), var(--popover) 74%);
+}
+.workspace-menu-title { @apply text-base font-semibold tracking-tight; }
+.workspace-menu-scroll { @apply min-h-0 overflow-y-auto px-3.5 pb-2 pt-3.5; }
+.workspace-menu-nav { @apply grid grid-cols-3 gap-2; }
+.workspace-menu-link {
+  @apply relative flex min-w-0 flex-col items-start gap-2.5 rounded-md border bg-card px-2.5 py-3 text-xs font-medium transition-colors sm:px-3;
+}
+.workspace-menu-link:hover,
+.workspace-menu-link:focus-visible { @apply border-primary bg-accent outline-none; }
+.workspace-menu-link.active {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+.menu-link-icon { @apply size-5 text-primary; }
+.menu-link-arrow { @apply absolute top-2.5 right-2.5 size-3 text-muted-foreground opacity-75; }
+
+.workspace-menu-section { @apply border-b px-1 py-4; }
+.workspace-menu-actions { @apply mt-3 flex flex-wrap gap-2; }
+.workspace-menu-actions > button { @apply flex-1; }
+.menu-conversations { @apply border-b-0 pb-1; }
+.workspace-menu-label { @apply px-1 text-xs font-semibold text-muted-foreground; }
+.menu-conversations > ul { @apply px-0; }
+.workspace-menu-foot { @apply flex shrink-0 items-center justify-between gap-1.5 border-t bg-card px-3 py-2; }
+.menu-search { @apply shrink-0 text-muted-foreground; }
+.menu-search kbd { @apply ml-1; }
+.workspace-menu[data-state="open"] .workspace-menu-nav,
+.workspace-menu[data-state="open"] .workspace-menu-section { animation: menu-item-in 260ms 30ms ease-out both; }
+.workspace-menu[data-state="open"] .menu-conversations { animation-delay: 67ms; }
+@keyframes menu-reveal {
+  from { opacity: 0; transform: translateY(-10px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes menu-leave {
+  to { opacity: 0; transform: translateY(-5px) scale(.98); }
+}
+@keyframes menu-item-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes menu-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 430px) {
+  .workspace-menu-trigger .logo-mark { width: 2.45rem; height: 2.45rem; }
+  .menu-search kbd { display: none; }
+  .workspace-menu-foot { padding-inline: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-menu[data-state], .workspace-menu-backdrop[data-state],
+  .workspace-menu[data-state="open"] .workspace-menu-nav,
+  .workspace-menu[data-state="open"] .workspace-menu-section { animation: none; }
+  .menu-caret { transition: none; }
+}

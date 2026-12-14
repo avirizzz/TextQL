@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     admin_password: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     cookie_secure: bool = False
+    enterprise_workspaces: bool = True
     rate_limit: str = "60/minute"
     ask_rate_limit: str = "20/minute"
     max_upload_mb: int = 20

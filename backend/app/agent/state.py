@@ -42,6 +42,14 @@ class AgentState(TypedDict, total=False):
     run_id: str
     status: str
     trace: Annotated[list[str], operator.add]
+    actor_id: int
+    terminal_only: bool
+    sql: str
+    operation: str
+    lane: str
+    validation: dict[str, Any]
+    plan: dict[str, Any]
+    approval: dict[str, Any]
 
 
 class SqlState(TypedDict, total=False):

@@ -100,6 +100,8 @@ async def restore(s: ShellSession, snap_id: str) -> list[str]:
     assert ds is not None
     if ds.kind != "sandbox" or not s.user.can_write:
         return [s.st.red("ERROR:  restore exists only on sandboxes you can write to.")]
+    if ds.workspace_profile:
+        return [s.st.yellow("Snapshot restore is unavailable from this workspace terminal.")]
     known = {x.id for x in s.sandboxes.get(ds.id).snapshots}
     if snap_id not in known:
         return [s.st.red(f"ERROR:  unknown snapshot '{snap_id[:40]}'"),

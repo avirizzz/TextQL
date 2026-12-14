@@ -10,6 +10,7 @@ import { EmptyState } from './EmptyState'
 import { InterruptCard } from './interrupts/InterruptCard'
 import { Markdown } from './Markdown'
 import { MessageBubble } from './MessageBubble'
+import { AssistantFrame } from './run/AssistantFrame'
 import { AssistantTurn } from './run/AssistantTurn'
 import { Feedback } from './run/Feedback'
 
@@ -72,9 +73,10 @@ export function MessageList() {
             const arch = runId ? archive[runId] : undefined
             if (!arch) {
               return (
-                <div key={i} className="turn"><div className="turn-answer"><Markdown text={m.content} /></div>
+                <AssistantFrame key={i}>
+                  <div className="turn-answer"><Markdown text={m.content} /></div>
                   {runId && <div className="turn-foot"><span className="grow" /><Feedback runId={runId} /></div>}
-                </div>
+                </AssistantFrame>
               )
             }
             return <AssistantTurn key={i} events={arch.events} text={m.content} live={false} runId={runId} onAsk={ask} onRetry={retry} />
@@ -85,8 +87,11 @@ export function MessageList() {
               interrupt={run.pendingInterrupt} error={run.error} onAsk={ask} onRetry={retry}
             />
           )}
-          {!showLive && run.status === 'interrupted' && run.pendingInterrupt && <InterruptCard data={run.pendingInterrupt} />}
-          {streaming && run.events.length === 0 && <div className="think" aria-label="Thinking"><i /><i /><i /></div>}
+          {!showLive && run.status === 'interrupted' && run.pendingInterrupt && (
+            <AssistantFrame status={run.pendingInterrupt.kind === 'clarify' ? 'clarification' : 'approval'}>
+              <InterruptCard data={run.pendingInterrupt} />
+            </AssistantFrame>
+          )}
         </div>
       </div>
       {away && (

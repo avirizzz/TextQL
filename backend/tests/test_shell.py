@@ -51,7 +51,7 @@ async def test_ssh_flow(box):
     s = make()
     assert "textql" in ANSI.sub("", s.prompt())
     out = await run(s, "ssh analyst@retail")
-    assert "SHA256:" in out and "simulated" in out and "read-only" in out and "tables     : 18" in out
+    assert "Opening TextQL database console" in out and "Authorized as" in out and "read-only" in out and "tables     : 18" in out
     assert ANSI.sub("", s.prompt()) == "analyst@retail:sqlite> "
     assert "Connection to retail closed" in await run(s, "exit")
     assert ANSI.sub("", s.prompt()).startswith("textql:~$")

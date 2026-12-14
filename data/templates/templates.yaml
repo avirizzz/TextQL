@@ -23,3 +23,13 @@
   description: Start with an empty SQLite database.
   file: null
   icon: database
+- id: workforce
+  name: Workforce Management
+  description: Employee records, dedicated agents, access requests, HR cases, equipment and approvals.
+  icon: users
+  file: workforce.sql
+- id: client_ops
+  name: Client Operations
+  description: Client contracts, service health, assets, incidents and work orders.
+  icon: database
+  file: client_ops.sql

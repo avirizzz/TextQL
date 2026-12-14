@@ -4,6 +4,7 @@ import { Check, PaperPlaneRight, Question, ShieldCheck, ShieldWarning, X } from 
 import type { InterruptData, InterruptOption } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
+import { ActionPasskeyCard } from '@/features/enterprise/ActionPasskeyCard'
 import { SqlView } from '../CodeBlock'
 import './interrupts.css'
 
@@ -23,7 +24,9 @@ const enterOnSelf = (fn: () => void) => (e: KeyboardEvent<HTMLElement>) => {
 
 export function InterruptCard({ data }: { data: InterruptData }) {
   if (data.kind === 'clarify') return <Clarify data={data} />
-  if (data.kind === 'approve_write') return <ApproveWrite data={data} />
+  if (data.kind === 'approve_write') {
+    return data.action_id ? <ActionPasskeyCard key={data.action_id} data={data} id={data.action_id} /> : <ApproveWrite data={data} />
+  }
   return <ApproveQuery data={data} />
 }
 

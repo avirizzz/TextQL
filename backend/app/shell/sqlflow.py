@@ -79,6 +79,9 @@ def _msg(exc: Exception) -> str:
 async def _write_gate(s: ShellSession, sql: str, schema: list, allowed: set[str] | None) -> AsyncIterator[str]:
     ds = s.ds
     assert ds is not None
+    if ds.workspace_profile:
+        yield s.st.yellow("Open Chat and request this terminal change for review with a one-time passkey.")
+        return
     check = validate_sql(sql, schema, ds.dialect, allowed, mode="write")
     if not check.ok:
         s.audit("shell.write_rejected", sql=sql)

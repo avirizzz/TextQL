@@ -26,10 +26,13 @@ def _dialect(url: str) -> Dialect:
 class DatasourceRegistry:
     def __init__(self, primaries: dict[str, tuple[str, str, str]],
                  sandbox_path: Callable[[str], Path | None],
-                 sandbox_list: Callable[[str | None], list[tuple[str, str, str]]]) -> None:
+                 sandbox_list: Callable[[str | None], list[tuple[str, str, str]]],
+                 enterprise: bool = False) -> None:
         self._primaries = dict(primaries)
         self._path = sandbox_path
         self._sandboxes = sandbox_list
+        self._enterprise = enterprise
+        self._profiles: dict[str, tuple[str, str]] = {}
         self._engines: dict[tuple[str, bool], Engine] = {}
         self._schemas: dict[str, list[TableSchema]] = {}
         self._lock = RLock()
@@ -38,13 +41,20 @@ class DatasourceRegistry:
         name, url, description = self._primaries[ds_id]
         return Datasource(id=ds_id, name=name, description=description, kind="primary", dialect=_dialect(url))
 
+    def register_workspace(self, ds_id: str, profile: str, description: str) -> None:
+        self._profiles[ds_id] = (profile, description)
+
+    def _sandbox(self, ds_id: str, name: str, owner: str, user: UserCtx) -> Datasource:
+        profile, description = self._profiles.get(ds_id, (None, ""))
+        return Datasource(id=ds_id, name=name, owner=owner, kind="sandbox", readonly=not user.can_write,
+                          workspace_profile=profile, description=description)
+
     def list(self, user: UserCtx) -> list[Datasource]:
         result = [self._primary(key) for key in self._primaries]
-        owner = None if user.role == "admin" else user.username
+        owner = None if user.role == "admin" and not self._enterprise else user.username
         for key, name, username in self._sandboxes(owner):
             if key not in self._primaries and (owner is None or owner == username):
-                result.append(Datasource(id=key, name=name, owner=username, kind="sandbox",
-                                         readonly=not user.can_write))
+                result.append(self._sandbox(key, name, username, user))
         return result
 
     def get(self, ds_id: str, user: UserCtx) -> Datasource:
@@ -52,10 +62,9 @@ class DatasourceRegistry:
             return self._primary(ds_id)
         for key, name, username in self._sandboxes(None):
             if key == ds_id:
-                if user.role != "admin" and username != user.username:
+                if (self._enterprise or user.role != "admin") and username != user.username:
                     raise PermissionError("Sandbox belongs to another user")
-                return Datasource(id=key, name=name, owner=username, kind="sandbox",
-                                  readonly=not user.can_write)
+                return self._sandbox(key, name, username, user)
         raise KeyError(ds_id)
 
     def engine(self, ds_id: str, user: UserCtx, *, write: bool = False) -> Engine:

@@ -23,7 +23,7 @@ def manager(tmp_path: Path) -> SandboxManager:
 
 def test_all_templates_build(manager: SandboxManager) -> None:
     templates = manager.list_templates()
-    expected = {"starter": 6, "school": 5, "saas_metrics": 5, "inventory_iot": 5, "blank": 0}
+    expected = {"starter": 6, "school": 5, "saas_metrics": 5, "inventory_iot": 5, "blank": 0, "workforce": 15, "client_ops": 14}
     assert {template.id for template in templates} == set(expected)
     for template in templates:
         assert template.name and template.description and template.icon

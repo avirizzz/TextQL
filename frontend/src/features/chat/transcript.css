@@ -1,0 +1,68 @@
+@reference "@/index.css";
+
+.chat-col {
+  @apply mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6;
+}
+.msg-user {
+  @apply flex justify-end gap-2;
+  animation: msg-in 230ms cubic-bezier(.22,1,.36,1) both;
+}
+.msg-user-stack { @apply flex min-w-0 max-w-[86%] flex-col items-end gap-1; }
+.msg-user-label { @apply pr-0.5 text-xs font-semibold text-muted-foreground; }
+.msg-user-bubble {
+  @apply min-w-0 max-w-full rounded-xl rounded-tr-sm border px-3.5 py-2.5 text-sm leading-relaxed;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+}
+.msg-user-bubble p { @apply whitespace-pre-wrap wrap-anywhere; }
+.msg-user-avatar {
+  @apply grid size-7 shrink-0 place-items-center self-end rounded-md border bg-card text-primary;
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+}
+.msg-atts { @apply mb-1.5 flex flex-wrap gap-1; }
+.msg-atts .source-chip { @apply min-w-0 max-w-full; }
+.msg-atts svg { @apply shrink-0; }
+.msg-system {
+  @apply rounded-md border border-dashed bg-card px-3 py-2 text-xs text-muted-foreground;
+}
+.turn {
+  @apply min-w-0 rounded-xl border bg-card;
+  animation: msg-in 280ms cubic-bezier(.22,1,.36,1) both;
+  box-shadow: 0 6px 18px -16px var(--foreground);
+}
+.turn-header {
+  @apply flex min-h-11 items-center gap-2 rounded-t-xl border-b px-3 text-sm tracking-tight sm:px-4;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--primary) 6%, var(--card)), var(--card) 60%);
+}
+.turn-header strong { @apply font-semibold; }
+.turn-logo {
+  @apply grid size-7 shrink-0 place-items-center rounded-md border bg-card;
+  border-color: color-mix(in srgb, var(--primary) 23%, var(--border));
+}
+.turn-logo .logo-mark { @apply size-5; }
+.turn-logo .logo-hex { animation: none; stroke-dashoffset: 0; }
+.turn-status {
+  @apply ml-auto inline-flex items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-[11px] text-muted-foreground;
+}
+.turn-status > span {
+  @apply size-1.5 shrink-0 rounded-full;
+  background: var(--primary);
+}
+.turn-status[data-status="running"] > span { animation: turn-pulse 1.2s ease-in-out infinite; }
+.turn-status[data-status="approval"] > span,
+.turn-status[data-status="clarification"] > span { background: var(--warning); }
+.turn-status[data-status="error"] > span { background: var(--destructive); }
+.turn-body { @apply flex min-w-0 flex-col gap-3 px-3 py-3 sm:px-4 sm:py-3.5; }
+.turn-answer { @apply min-w-0 text-sm leading-[1.75]; }
+.turn-evidence { @apply flex min-w-0 flex-col gap-2.5; }
+.turn-evidence[data-after-answer="true"] { @apply mt-1 border-t pt-3; }
+.turn-caret {
+  @apply ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 bg-primary;
+  animation: turn-pulse 0.9s steps(2) infinite;
+}
+.turn-foot { @apply flex flex-wrap items-center gap-2 border-t pt-1.5; }
+
+@keyframes turn-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) {
+  .turn, .msg-user, .turn-status[data-status="running"] > span, .turn-caret { animation: none; }
+}

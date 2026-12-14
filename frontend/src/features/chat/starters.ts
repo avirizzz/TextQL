@@ -1,18 +1,27 @@
-// Starter questions (retail DB) and rotating composer prompts.
-export const STARTERS = [
-  { icon: '01', q: 'What was our revenue by region last quarter?' },
-  { icon: '02', q: 'Show the top 10 products by revenue' },
-  { icon: '03', q: 'Which customers have churned in the last 90 days?' },
-  { icon: '04', q: 'How is average order value trending by month?' },
-  { icon: '05', q: 'What is the return rate by product category?' },
-  { icon: '06', q: 'Which staff members perform best on sales?' },
+import type { Datasource } from '@/lib/types'
+
+const WORKFORCE = [
+  'Which critical access requests are still pending?',
+  'Which teams have the most unresolved employee cases?',
+  'Propose approving payroll access request AR-000001, row ID 1.',
+  'Which employees are waiting for equipment?',
+]
+const OPERATIONS = [
+  'Which critical incidents have no owner?',
+  'How is Harborline Logistics performing against its service targets?',
+  'In the terminal, propose queuing work order WO-000001, row ID 1, for specialist ID 1.',
+  'Which managed assets have overdue patches?',
+]
+const GENERAL = [
+  'What tables are available in this workspace?',
+  'Which records need my attention?',
+  'Summarize recent activity.',
+  'Which issues should I investigate first?',
 ]
 
-export const PROMPTS = [
-  'Which region drove the most revenue last quarter?',
-  'Top 10 products by units sold this year…',
-  'How has average order value trended by month?',
-  'Which customers haven’t ordered in 90 days?',
-  'What’s the return rate by product category?',
-  'Who are our best-performing staff members?',
-]
+export function starters(profile?: Datasource['workspace_profile']) {
+  const items = profile === 'workforce' ? WORKFORCE : profile === 'client_ops' ? OPERATIONS : GENERAL
+  return items.map((q) => ({ q }))
+}
+
+export const PROMPTS = ['Ask about your data…', 'Investigate an open issue…', 'Prepare a change for review…']

@@ -1,9 +1,6 @@
-"""Simulated SSH + psql/sqlite3 session. Public API: ShellSession."""
+"""TextQL database terminal session."""
 from __future__ import annotations
 
-import asyncio
-import inspect
-import uuid
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
@@ -12,11 +9,11 @@ from app.core.types import Datasource, UserCtx
 from app.retrieval.docs import SchemaDocs
 from app.shell import commands as cmd
 from app.shell import sqlflow
+from app.shell.agent_bridge import ask
 from app.shell.ansi import CLEAR, Style, clean_input
 from app.shell.help import help_lines
 from app.shell.render import MAX_OUTPUT_BYTES, MODES
 from app.shell.ssh import handshake, motd
-from app.shell.trace import trace_lines
 
 MAX_LINE, MAX_QUERY_CHARS = 4000, 16_000
 AuditFn = Callable[[str, dict[str, Any]], None]
@@ -44,7 +41,7 @@ class ShellSession:
         if self.ds:
             lines = handshake(self.ds, self.user, self.st) + motd(self.ds, self.user, self._ntables(), self.st)
         else:
-            lines = [self.st.bold("TextQL shell") + self.st.dim("  (simulated SSH + psql/sqlite3 session)"),
+            lines = [self.st.bold("TextQL shell") + self.st.dim("  (database console)"),
                      (f"Logged in as {self.st.green(self.user.username)}. Try {self.st.cyan('ls')} then "
                       f"{self.st.cyan('ssh ' + self.user.username + '@<datasource>')}; 'help' lists commands."), ""]
         return self.nl.join(lines) + self.nl
@@ -193,7 +190,7 @@ class ShellSession:
         elif head == "restore":
             lines = await cmd.restore(self, rest)
         elif head == "ask":
-            async for out in self._ask(rest):
+            async for out in ask(self, rest):
                 yield out
             return
         elif head == "ssh":
@@ -223,28 +220,3 @@ class ShellSession:
         self.ds = match
         self.audit("shell.ssh", host=match.id)
         return handshake(match, self.user, self.st) + motd(match, self.user, self._ntables(), self.st)
-
-    async def _ask(self, question: str) -> AsyncIterator[str]:
-        st = self.st
-        if self.agent_mode:
-            yield st.yellow("ask is not available from the agent shell tool.")
-        elif not question:
-            yield st.yellow("usage: ask <question>")
-        elif self.agent is None or self.ds is None:
-            yield st.yellow("Manual mode: no agent is attached (LLM not configured). Write SQL directly.")
-        else:
-            try:
-                if hasattr(self.agent, "shell_ask"):
-                    stream = self.agent.shell_ask(self.user, self.ds.id, question)
-                    if inspect.isawaitable(stream):
-                        stream = await stream
-                else:
-                    stream = self.agent.astream(thread_id=f"shell-{uuid.uuid4().hex}", user=self.user,
-                                                datasource_id=self.ds.id, message=question)
-                async for event in stream:
-                    for out in trace_lines(event, st):
-                        yield out
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:  # noqa: BLE001
-                yield st.red(f"agent error: {type(exc).__name__}")

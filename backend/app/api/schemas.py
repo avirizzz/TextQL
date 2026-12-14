@@ -83,6 +83,7 @@ class MessageIn(Strict):
 class ResumePayload(Strict):
     answer: Annotated[str, StringConstraints(max_length=4000)] | None = None
     approved: bool | None = None
+    passkey: Annotated[str, StringConstraints(max_length=80)] | None = None
     sql: Sql | None = None
 
 

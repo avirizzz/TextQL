@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useCompactWorkspace } from '@/components/layout/useCompactWorkspace'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { ChatPanel } from '@/features/chat/ChatPanel'
+import { WorkforceGate } from '@/features/enterprise/WorkforceGate'
 import { WorkbenchPanel } from '@/features/workbench/WorkbenchPanel'
 import './workspace.css'
 
@@ -25,7 +26,7 @@ function CompactWorkspace() {
         </Button>
       </nav>
       <div className="compact-workspace-pane" hidden={showWorkbench} inert={showWorkbench}>
-        <ErrorBoundary label="Chat crashed"><ChatPanel /></ErrorBoundary>
+        <ErrorBoundary label="Chat crashed"><WorkforceGate><ChatPanel /></WorkforceGate></ErrorBoundary>
       </div>
       <div className="compact-workspace-pane" hidden={!showWorkbench} inert={!showWorkbench}>
         <ErrorBoundary label="Workbench crashed"><WorkbenchPanel /></ErrorBoundary>
@@ -51,7 +52,7 @@ export default function WorkspacePage() {
   return (
     <ResizablePanelGroup orientation="horizontal" className="h-full gap-0 p-0">
       <ResizablePanel defaultSize="44%" minSize="30%" id="chat">
-        <ErrorBoundary label="Chat crashed"><ChatPanel /></ErrorBoundary>
+        <ErrorBoundary label="Chat crashed"><WorkforceGate><ChatPanel /></WorkforceGate></ErrorBoundary>
       </ResizablePanel>
       <ResizableHandle className="resize-handle" aria-label="Resize chat and workbench" />
       <ResizablePanel defaultSize="56%" minSize="32%" id="workbench">

@@ -37,3 +37,8 @@
 .term-host .xterm-viewport {
   scrollbar-width: thin;
 }
+
+.term-toolbar, .term-toolbar .term-pill, .term-toolbar .term-ds,
+.term-toolbar .term-hint, .term-toolbar .num { color: #b8b8c1; }
+.term-toolbar button { color: #dedee4; }
+.term-toolbar button:hover { color: white; background: #28282f; }

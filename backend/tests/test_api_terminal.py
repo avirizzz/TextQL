@@ -21,7 +21,7 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 @pytest.fixture
 def client(tmp_path, monkeypatch) -> Iterator[TestClient]:
     settings = cfg.Settings(_env_file=None, admin_password=PASSWORD, groq_api_key=None,
-                            var_dir=tmp_path / "var", cookie_secure=False, max_upload_mb=1)
+                            var_dir=tmp_path / "var", cookie_secure=False, max_upload_mb=1, enterprise_workspaces=False)
     for path in (settings.var_dir, settings.sandboxes_dir, settings.uploads_dir):
         path.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(cfg, "get_settings", lambda: settings)
@@ -57,11 +57,11 @@ def test_login_and_shell_switch_datasources(client):
     login(client)
     with client.websocket_connect("/ws/terminal?ds=retail", headers=ORIGIN) as ws:
         banner, datasource = read_prompt(ws)
-        assert "[simulated]" in banner and datasource == "retail"
+        assert "TextQL database console" in banner and datasource == "retail"
         ws.send_json({"type": "ping"})
         output, datasource = command(ws, "select name from regions order by name;")
         assert "North" in output and "(4 rows)" in output and datasource == "retail"
-        assert "Manual mode" in command(ws, "ask how many regions?")[0]
+        assert "AI is unavailable" in command(ws, "ask how many regions?")[0]
         assert "read-only primary" in command(ws, "delete from regions;")[0]
         assert command(ws, "exit")[1] is None
         assert command(ws, "ssh admin@school")[1] == "school"

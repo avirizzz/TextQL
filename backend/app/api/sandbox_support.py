@@ -6,6 +6,7 @@ import structlog
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import make_url
 
+from app.api.deps import get_ds
 from app.bootstrap import Container, _primaries, index_datasource
 from app.core.types import UserCtx
 from app.db.sandbox import SandboxError, SandboxInfo
@@ -17,6 +18,8 @@ log = structlog.get_logger()
 
 def own_sandbox(c: Container, sandbox_id: str, user: UserCtx) -> SandboxInfo:
     """Sandbox the user owns (admins: any); 404 hides other users' sandboxes."""
+    if c.enterprise:
+        get_ds(c, sandbox_id, user)
     try:
         info = c.sandboxes.get(sandbox_id)
     except (SandboxError, ValueError):

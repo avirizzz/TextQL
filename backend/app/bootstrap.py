@@ -17,6 +17,7 @@ from app.memory.store import MemoryService, open_store
 from app.retrieval.docs import SchemaDocs, load_docs
 from app.retrieval.search import Retriever
 from app.store.db import init_db
+from app.workspaces.catalog import PROFILES, EnterpriseCatalog
 
 if TYPE_CHECKING:
     from app.agent.service import AgentService
@@ -32,6 +33,7 @@ class Container:
     sandboxes: SandboxManager
     retriever: Retriever
     memory: MemoryService
+    enterprise: EnterpriseCatalog | None = None
     docs: dict[str, SchemaDocs] = field(default_factory=dict)  # ds_id -> docs (sandboxes have none)
 
 
@@ -43,10 +45,14 @@ def _primaries(s: Settings) -> dict[str, tuple[str, str, str]]:
     return out
 
 
-def build_container(settings: Settings | None = None, *, use_embeddings: bool = True) -> Container:
+def build_container(settings: Settings | None = None, *, use_embeddings: bool = True,
+                    enterprise_workspaces: bool = False) -> Container:
     s = settings or get_settings()
     init_db(s.app_db_url)
-    mgr = SandboxManager(s.sandboxes_dir, s.templates_dir, s.max_sandboxes_per_user, s.max_sandbox_mb)
+    catalog = EnterpriseCatalog(s) if enterprise_workspaces else None
+    mgr = catalog.sandboxes if catalog else SandboxManager(
+        s.sandboxes_dir, s.templates_dir, s.max_sandboxes_per_user, s.max_sandbox_mb,
+    )
 
     def sandbox_path(sid: str) -> Path | None:
         try:
@@ -56,14 +62,21 @@ def build_container(settings: Settings | None = None, *, use_embeddings: bool = 
             return None
 
     def sandbox_list(owner: str | None) -> list[tuple[str, str, str]]:
-        return [(sb.id, sb.name, sb.owner) for sb in mgr.list(owner)]
+        if catalog and owner:
+            rows = catalog.for_owner(owner)
+        else:
+            rows = mgr.list(owner)
+        for row in rows:
+            if catalog and row.template in PROFILES:
+                registry.register_workspace(row.id, row.template, PROFILES[row.template][1])
+        return [(sb.id, sb.name, sb.owner) for sb in rows]
 
-    registry = DatasourceRegistry(_primaries(s), sandbox_path, sandbox_list)
+    registry = DatasourceRegistry({} if catalog else _primaries(s), sandbox_path, sandbox_list, bool(catalog))
     docs = {"retail": load_docs(s.data_dir / "schema_docs.yaml")}
     return Container(
         settings=s, registry=registry, sandboxes=mgr,
         retriever=Retriever(s.chroma_dir, use_embeddings=use_embeddings),
-        memory=MemoryService(open_store(s.memory_db)), docs=docs,
+        memory=MemoryService(open_store(s.memory_db)), docs=docs, enterprise=catalog,
     )
 
 

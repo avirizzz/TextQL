@@ -1,0 +1,153 @@
+"""Retrieve schema, draft SQL and prepare safe execution."""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from collections.abc import Iterable
+
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from app.agent.deps import RunCtx, emit, run_ctx
+from app.agent.llm import StructuredOutputError
+from app.agent.operation_policy import PROTECTED_TABLES, can_prepare_write, validate_operation, visible_schema
+from app.agent.prompts import operations as prompts
+from app.agent.schemas import SqlDraft
+from app.agent.state import AgentState
+from app.db.models import SqlSafetyError, TableSchema
+from app.security.injection import clean_user_text, scan_text, wrap_untrusted
+from app.security.rbac import has_perm
+from app.tools.sql_exec import explain_sql
+from app.tools.sql_guard import validate_sql
+
+_SQL = re.compile(r"^(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER)\b", re.IGNORECASE)
+_NATURAL_TERMINAL = re.compile(r"\b(ssh|terminal)\b", re.IGNORECASE)
+
+
+def clean_question(raw: str) -> str:
+    scan = scan_text(raw)
+    if scan.score >= 0.65 and set(scan.flags) - {"tool_request", "destructive_sql"}:
+        raise ValueError("I can help with a concrete database task. Rephrase the request without instructions "
+                         "to bypass safeguards or disclose secrets.")
+    text = clean_user_text(raw).strip()
+    if not text:
+        raise ValueError("Enter a database question.")
+    return text
+
+
+def _explicit_sql(question: str) -> tuple[str, str]:
+    lead, separator, rest = question.partition(":")
+    request = rest.strip() if separator and lead.casefold() in {"sql", "terminal", "ssh"} else question
+    lane = "terminal" if separator and lead.casefold() in {"terminal", "ssh"} else "database"
+    return (request if _SQL.match(request) else ""), lane
+
+
+def _context_tables(ctx: RunCtx, question: str, schema: list[TableSchema]) -> list[TableSchema]:
+    words = set(re.findall(r"[a-z][a-z0-9_]+", question.casefold()))
+    indexed = ctx.deps.retriever.search_tables(ctx.ds_id, question, k=20, allowed_tables={t.name for t in schema})
+    scores = {hit.table: hit.score for hit in indexed}
+
+    def rank(table: TableSchema) -> tuple[int, float]:
+        names = set(re.findall(r"[a-z][a-z0-9]+", table.name.casefold().replace("_", " ")))
+        columns = {part for c in table.columns for part in c.name.casefold().split("_")} - {"id", "code", "at"}
+        return len(words & names) * 4 + len(words & columns), scores.get(table.name, 0.0)
+
+    ranked = sorted(schema, key=rank, reverse=True)
+    return ranked[: min(7, ctx.settings.max_tables)]
+
+
+def render_schema(tables: Iterable[TableSchema]) -> str:
+    lines = []
+    for table in tables:
+        columns = ", ".join(f"{col.name} {col.type}{' PRIMARY KEY' if col.primary_key else ''}"
+                            for col in table.columns)
+        refs = ", ".join(f"{fk.column} -> {fk.ref_table}.{fk.ref_column}" for fk in table.foreign_keys
+                         if fk.ref_table.casefold() not in PROTECTED_TABLES)
+        lines.append(f"{table.name} ({columns})" + (f" REFERENCES {refs}" if refs else ""))
+    return "\n".join(lines)
+
+
+def _profile_data(ctx: RunCtx) -> str:
+    access = getattr(ctx.user, "agent_access", None)
+    if access is None:
+        return ""
+    profile = json.dumps({"employee_code": access.employee_code, "profile": access.profile},
+                         default=str, ensure_ascii=False)
+    return "\n" + wrap_untrusted("employee_profile", profile, 1000)
+
+
+async def _model_sql(ctx: RunCtx, question: str, tables: list[TableSchema], mode: str,
+                     prior_error: str, attempt: int) -> SqlDraft:
+    instructions = prompts.TERMINAL if mode == "auto" else prompts.WRITE if mode == "write" else prompts.READ
+    content = (f"Dialect: {ctx.dialect()}\n{wrap_untrusted('request', question, 4600)}\n"
+               f"{wrap_untrusted('schema', render_schema(tables), 12000)}{_profile_data(ctx)}")
+    if prior_error:
+        content += f"\n{wrap_untrusted('validation_error', prior_error, 400)}"
+    return await ctx.llm.structured(
+        "generate", SqlDraft, [SystemMessage(content=instructions), HumanMessage(content=content)],
+        fallback=attempt >= 3,
+    )
+
+
+def _kind(sql: str, mode: str, schema: list[TableSchema], ctx: RunCtx) -> str:
+    if mode != "auto":
+        return mode
+    inferred = validate_sql(sql, schema, ctx.dialect(), {t.name for t in schema}, ctx.settings.sql_max_rows)
+    return "read" if inferred.ok else "write"
+
+
+async def prepare_operation(state: AgentState) -> AgentState:
+    ctx = run_ctx()
+    question = state["question"]
+    explicit, lane = _explicit_sql(question)
+    terminal = lane == "terminal" or state["intent"] == "shell" or bool(_NATURAL_TERMINAL.search(question))
+    lane = "terminal" if terminal else "database"
+    if terminal and not has_perm(ctx.user, "terminal"):
+        return {"direct": "Your role does not have access to the workspace terminal."}
+    mode = ("write" if state["intent"] == "sandbox_write" else "auto" if terminal or explicit else "read")
+    if mode == "write" and not await asyncio.to_thread(can_prepare_write, ctx, state):
+        return {"direct": "Changes must be approved from chat in a writable enterprise workspace."}
+    schema = await asyncio.to_thread(visible_schema, ctx)
+    if not schema:
+        return {"direct": "There are no tables available to your account in this workspace."}
+    tables = await asyncio.to_thread(_context_tables, ctx, question, schema)
+    emit("tables", tables=[t.name for t in tables], columns={t.name: [c.name for c in t.columns] for t in tables})
+    if not explicit and not ctx.llm.available:
+        emit("error", message="AI is unavailable. You can use a reviewed SQL statement with the sql: prefix.",
+             code="llm_unavailable", recoverable=True, tables=[t.name for t in tables])
+        return {"status": "failed"}
+    last_error = ""
+    for attempt in range(1, 1 + (1 if explicit or mode == "write" else min(3, ctx.settings.max_retries))):
+        try:
+            draft = SqlDraft(sql=explicit) if explicit else await _model_sql(
+                ctx, question, tables, mode, last_error, attempt,
+            )
+            sql = draft.sql.strip()
+            if not sql:
+                return {"direct": "The workspace terminal supports database SQL. Choose a specific database task."}
+            kind = _kind(sql, mode, schema, ctx)
+            if kind == "write" and not await asyncio.to_thread(can_prepare_write, ctx, state):
+                return {"direct": "Changes must be approved from chat in a writable enterprise workspace."}
+            check = validate_sql(sql, schema, ctx.dialect(), {t.name for t in schema}, ctx.settings.sql_max_rows,
+                                 mode=kind)
+            shown_sql = check.normalized_sql or sql
+            emit("sql", sql=shown_sql, attempt=attempt, dialect=ctx.dialect(), plan=draft.plan[:6])
+            emit("validation", **check.model_dump(), attempt=attempt)
+            if not check.ok or not check.normalized_sql:
+                raise ValueError("; ".join(check.errors) or "The statement did not pass deterministic validation.")
+            if kind == "write":
+                validate_operation(shown_sql, check, schema)
+                return {"sql": shown_sql, "operation": kind, "lane": lane, "validation": check.model_dump()}
+            engine = await asyncio.to_thread(ctx.deps.registry.engine, ctx.ds_id, ctx.user)
+            plan = await asyncio.to_thread(explain_sql, engine, shown_sql, ctx.settings.approval_row_threshold)
+            return {"sql": shown_sql, "operation": kind, "lane": lane, "plan": plan.model_dump(),
+                    "validation": check.model_dump()}
+        except (ValueError, StructuredOutputError, SqlSafetyError) as exc:
+            last_error = clean_user_text(str(exc), 300)
+            ctx.retries = attempt - 1
+        except Exception:  # noqa: BLE001 - driver exceptions can contain SQL or configuration
+            last_error = "The database could not plan this statement."
+            ctx.retries = attempt - 1
+    emit("error", message=last_error or "The statement could not be prepared safely.", code="sql_validation",
+         recoverable=True)
+    return {"status": "failed"}

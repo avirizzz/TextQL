@@ -45,29 +45,6 @@
 .chat-scroll {
   @apply min-h-0 flex-1 overflow-y-auto;
 }
-.chat-col {
-  @apply mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5;
-}
-.msg-user {
-  @apply flex justify-end;
-}
-.msg-user-bubble {
-  @apply max-w-[85%] rounded-sm border px-3.5 py-2 text-sm leading-relaxed;
-  background: var(--card);
-  border-color: var(--brutal-border);
-  box-shadow: 2px 2px 0 0 var(--primary);
-  animation: msg-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.msg-user-bubble p {
-  @apply whitespace-pre-wrap break-words;
-}
-.msg-atts {
-  @apply mb-1.5 flex flex-wrap gap-1;
-}
-.msg-system {
-  @apply rounded-sm border px-3 py-2 text-xs text-muted-foreground;
-  background: var(--card);
-}
 .jump-latest {
   @apply absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-medium;
   background: var(--popover);
@@ -78,34 +55,6 @@
 .jump-latest:hover {
   @apply -translate-y-px;
 }
-.think {
-  @apply flex gap-1.5 px-1;
-}
-.think i {
-  @apply size-1.5 rounded-none;
-  background: var(--primary);
-  animation: think 1.1s ease-in-out infinite;
-}
-.think i:nth-child(2) { animation-delay: 0.15s; background: var(--foreground); }
-.think i:nth-child(3) { animation-delay: 0.3s; background: var(--muted-foreground); }
-
-/* assistant turn */
-.turn {
-  @apply flex flex-col gap-3;
-  animation: msg-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.turn-answer {
-  @apply text-sm leading-relaxed;
-}
-.turn-caret {
-  @apply ml-0.5 inline-block h-4 w-[7px] translate-y-0.5;
-  background: var(--primary);
-  animation: caret 0.9s steps(2) infinite;
-}
-.turn-foot {
-  @apply flex items-center gap-2 pt-0.5;
-}
-
 /* markdown */
 .md > * + * { @apply mt-2.5; }
 .md p, .md li { @apply break-words; }
@@ -187,11 +136,6 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes caret { 50% { opacity: 0; } }
-@keyframes think {
-  0%, 100% { transform: translateY(0); opacity: 0.4; }
-  40% { transform: translateY(-4px); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .turn, .msg-user-bubble, .jump-latest, .think i, .turn-caret { animation: none; }
+  .jump-latest { animation: none; }
 }

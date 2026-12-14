@@ -16,7 +16,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app import config as cfg
-from app.api import auth, chat, datasources, sandboxes, terminal, threads, users
+from app.api import auth, chat, datasources, sandboxes, terminal, threads, users, workspaces
 from app.api.body_limit import BodyLimitMiddleware
 from app.api.runs_registry import RunsRegistry
 from app.bootstrap import SYSTEM_USER, build_container, index_primaries, open_agent
@@ -41,7 +41,9 @@ def create_app(*, use_embeddings: bool = True) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         embeddings = use_embeddings and settings.llm_enabled and find_spec("app.agent.service") is not None
-        c = await asyncio.to_thread(build_container, settings, use_embeddings=embeddings)
+        c = await asyncio.to_thread(
+            build_container, settings, use_embeddings=embeddings, enterprise_workspaces=settings.enterprise_workspaces,
+        )
         await asyncio.to_thread(_ensure_admin, settings)
         app.state.container = c
         app.state.runs = RunsRegistry()
@@ -87,7 +89,7 @@ def create_app(*, use_embeddings: bool = True) -> FastAPI:
         return JSONResponse({"detail": "internal server error"}, status_code=500,
                             headers={"Cache-Control": "no-store"})
 
-    for route in (auth.router, users.router, datasources.router, threads.router, chat.router, sandboxes.router):
+    for route in (auth.router, users.router, datasources.router, threads.router, chat.router, sandboxes.router, workspaces.router):
         app.include_router(route, prefix="/api")
     app.include_router(terminal.router)
 
@@ -95,7 +97,8 @@ def create_app(*, use_embeddings: bool = True) -> FastAPI:
     def health() -> dict:
         c = app.state.container
         return {"ok": c is not None, "llm": app.state.agent is not None and settings.llm_enabled,
-                "datasources": len([d for d in c.registry.list(SYSTEM_USER) if d.kind == "primary"]),
+                "datasources": 2 if c.enterprise else sum(d.kind == "primary" for d in c.registry.list(SYSTEM_USER)),
+                "enterprise": c.enterprise is not None,
                 "index": app.state.index_ready}
 
     return app

@@ -25,6 +25,19 @@ export const api = {
   updateUser: (id: number, b: Partial<{ role: Role; disabled: boolean; password: string; allowed_tables: string[] | null }>) =>
     json<AdminUser>(`/users/${id}`, b, 'PATCH'),
 
+  workforceAccess: (id: string) => request<{ unlocked: boolean; agent_id: string | null; employee_code: string | null }>(
+    `/workspaces/${encodeURIComponent(id)}/access`,
+  ),
+  employeePasskey: (id: string, employee_code: string) => json<{ passkey: string }>(
+    `/workspaces/${encodeURIComponent(id)}/employee-passkey`, { employee_code },
+  ),
+  unlockWorkforce: (id: string, passkey: string) => json<{ unlocked: boolean; agent_id: string; employee_code: string }>(
+    `/workspaces/${encodeURIComponent(id)}/unlock`, { passkey },
+  ),
+  actionPasskey: (id: string) => json<{ passkey: string; expires_in: number }>(
+    `/workspace-actions/${encodeURIComponent(id)}/passkey`,
+  ),
+
   // datasources
   datasources: () => request<Datasource[]>('/datasources'),
   schema: (id: string) => request<SchemaResponse>(`/datasources/${encodeURIComponent(id)}/schema`),
