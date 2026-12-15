@@ -1,0 +1,32 @@
+@reference "@/index.css";
+
+.mcp-grid {
+  @apply grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)];
+}
+.mcp-card {
+  @apply flex flex-col gap-3 rounded-md border bg-card p-4;
+}
+.mcp-card-head {
+  @apply flex items-center gap-2;
+}
+.mcp-code {
+  @apply max-h-72 overflow-auto rounded-sm border bg-muted/40 p-3 font-mono text-xs leading-relaxed;
+}
+.mcp-tools {
+  @apply flex flex-col divide-y;
+}
+.mcp-tools li {
+  @apply flex items-baseline justify-between gap-3 py-1.5 text-sm;
+}
+.mcp-list {
+  @apply flex flex-col gap-3;
+}
+.mcp-proposal {
+  @apply flex flex-col gap-2 rounded-md border bg-card p-4;
+}
+.mcp-proposal[data-status="pending"] {
+  border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+}
+.mcp-badge {
+  @apply ml-1.5 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground;
+}

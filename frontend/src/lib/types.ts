@@ -229,3 +229,13 @@ export interface AuditVerify { ok: boolean; broken_id: number | null }
 export interface Health { ok: boolean; llm: boolean; datasources: number | string[]; index: boolean | string; enterprise?: boolean }
 export interface AdminUser extends User { disabled: boolean; created_at: string }
 export interface EvalReport { [k: string]: JsonValue }
+
+export interface McpInfo { tools: string[]; server: string; config: Record<string, unknown>; python: string }
+export interface McpActivity {
+  id: number; ts: string; user: string; action: string; target: string; detail: Record<string, JsonValue> | null
+}
+export interface McpProposal {
+  id: string; workspace_id: string; proposer: string; sql: string; reason: string; statements: string[]
+  destructive: boolean; status: string; decided_by: string | null; result: string | null
+  created_at: string; decided_at: string | null
+}

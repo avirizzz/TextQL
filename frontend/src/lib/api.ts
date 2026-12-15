@@ -1,7 +1,7 @@
 // One typed function per endpoint in CONTRACTS §8. Thread streaming lives in sse.ts.
 import { ApiError, request } from './http'
 import type {
-  AdminUser, ApprovalRequired, AttachmentRef, AuditEvent, AuditVerify, Checkpoint, Datasource, EvalReport,
+  AdminUser, ApprovalRequired, AttachmentRef, AuditEvent, AuditVerify, Checkpoint, McpActivity, McpInfo, McpProposal, Datasource, EvalReport,
   ExplainResponse, FixResponse, Health, MeResponse, MemoryFact, MetricsSummary, PlanResult, QueryResult, Role, Run,
   SandboxInfo, SchemaResponse, SnapshotInfo, SqlRunResponse, TemplateInfo, Thread, ThreadDetail, TranspileResult,
   User, UserPrefs, ValidationResult, Dialect,
@@ -99,6 +99,13 @@ export const api = {
   // admin / evals
   audit: (limit = 100, action?: string) => request<AuditEvent[]>('/audit', { query: { limit, action } }),
   auditVerify: () => request<AuditVerify>('/audit/verify'),
+
+  // mcp
+  mcpInfo: () => request<McpInfo>('/mcp/info'),
+  mcpActivity: () => request<McpActivity[]>('/mcp/activity', { query: { limit: 30 } }),
+  mcpProposals: () => request<McpProposal[]>('/mcp/proposals'),
+  mcpApprove: (id: string) => request<McpProposal>(`/mcp/proposals/${id}/approve`, { method: 'POST' }),
+  mcpReject: (id: string) => request<McpProposal>(`/mcp/proposals/${id}/reject`, { method: 'POST' }),
   evalsLatest: () => request<EvalReport>('/evals/latest'),
   runEvals: () => json<{ started: boolean }>('/evals/run'),
 }

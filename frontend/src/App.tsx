@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import LoginPage from '@/features/auth/LoginPage'
 import { AdminPage } from '@/features/admin/AdminPage'
 import { DatabaseWorkspacePage } from '@/features/database/DatabaseWorkspacePage'
+import { IntegrationsPage } from '@/features/integrations/IntegrationsPage'
 import { EvalsPage } from '@/features/evals/EvalsPage'
 import { ObservabilityPage } from '@/features/observability/ObservabilityPage'
 import { SandboxesPage } from '@/features/sandboxes/SandboxesPage'
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="sandboxes" element={<SandboxesPage />} />
             <Route path="observability" element={<ObservabilityPage />} />
             <Route path="evals" element={<EvalsPage />} />
+            <Route path="integrations" element={<IntegrationsPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="admin" element={<AdminPage />} />
             </Route>
