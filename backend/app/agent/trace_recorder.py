@@ -63,6 +63,10 @@ class TraceRecorder(BaseCallbackHandler):
             self.steps.append({"t": int((time.monotonic() - self.t0) * 1000), "kind": kind, "component": component,
                                "label": label, "detail": detail})
 
+    def step(self, kind: str, component: str, label: str, **detail: Any) -> None:
+        """Public step API for non-LangChain callers (e.g. MCP tools)."""
+        self._add(kind, component, label, **{k: (_clip(v, 600) if isinstance(v, str) else v) for k, v in detail.items()})
+
     # LangGraph nodes arrive as chain runs tagged with metadata["langgraph_node"]
     def on_chain_start(self, serialized: Any, inputs: Any, *, run_id: Any, metadata: dict | None = None,
                        **kw: Any) -> None:
@@ -121,7 +125,7 @@ class TraceRecorder(BaseCallbackHandler):
         if ev.type == "run_started":
             self.run_id = str(ev.data.get("run_id", ""))
         if ev.type != "token":
-            label = ev.data.get("node") or ev.data.get("kind") or ev.type  # noqa: SIM222
+            label = ev.data.get("node") or ev.data.get("kind") or ev.type
             self._add("event", COMPONENT.get(ev.type, "api"), str(label), type=ev.type, **_event_detail(ev))
 
     def save(self, status: str) -> None:

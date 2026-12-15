@@ -91,3 +91,17 @@ async def test_propose_write_needs_human_approval(server):
     assert done["status"] == "applied" and done["decided_by"] == human.username
     with pytest.raises(proposals.ProposalError):
         proposals.approve(x.c, row["id"], human)  # single use
+
+
+async def test_tool_calls_are_recorded_as_studio_traces(server):
+    srv, ws, x = server
+    wid = next(iter(ws.values()))
+    await call(srv, "run_query", workspace_id=wid, sql="select 1 as n")
+    with pytest.raises(Exception, match="refused"):
+        await call(srv, "run_query", workspace_id=wid, sql="drop table employees")
+    files = list((x.c.settings.var_dir / "traces").glob("*.json"))
+    runs = [json.loads(f.read_text()) for f in files]
+    assert sorted(r["status"] for r in runs) == ["error", "ok"]
+    ok = next(r for r in runs if r["status"] == "ok")
+    assert ok["user"] and ok["question"].startswith("MCP run_query")
+    assert {s["component"] for s in ok["steps"]} >= {"api", "guard", "database", "answer"}

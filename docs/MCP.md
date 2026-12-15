@@ -24,3 +24,8 @@ Prompts: `analyze_table`, `explore_workspace`, `design_from_requirements`.
 
 ## Output
 `run_query`, `explain_plan` and `list_workspaces` return Markdown (tables, row count footer, the SQL that ran) instead of raw JSON.
+
+## Studio replay
+`run_query`, `explain_plan`, `propose_write` and `ask_textql` each save a trace to `var/traces/<run_id>.json`
+(question `MCP <tool>: ...`, thread `mcp`). Admins can list and replay them in Studio like any agent run.
+Steps cover api, guard, database, human (proposals) and answer; SQL text is redacted and clipped. Tracing is best-effort.
