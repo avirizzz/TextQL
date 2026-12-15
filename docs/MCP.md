@@ -17,7 +17,7 @@ Prompts: `analyze_table`, `explore_workspace`, `design_from_requirements`.
 ```
 
 ## Safety
-- The identity is always capped at `viewer`, whatever the account's real role. The only write-capable tools are `propose_write` and `propose_dummy_data` (Faker rows for one table, FK-aware, 1-200 rows). Each it stores a validated, pending proposal (30 min TTL, max 20 pending) and never applies it. A human with the `write` permission approves or rejects it via `/api/mcp/proposals`; approval re-validates with the approver's ACL, snapshots, then executes. `proposal_status` reports the outcome. Protected tables are always refused; every step is audited as `mcp.*`.
+- The identity is always capped at `viewer`, whatever the account's real role. The only write-capable tools are `propose_write` and `propose_dummy_data` (Faker rows for one table, FK-aware, 1-200 rows). Each one stores a validated, pending proposal (30 min TTL, max 20 pending) and never applies it. A human with the `write` permission approves or rejects it via `/api/mcp/proposals`; approval re-validates with the approver's ACL, snapshots, then executes. `proposal_status` reports the outcome. Protected tables are always refused; every step is audited as `mcp.*`.
 - Every query passes the SQL guard (SELECT/WITH only), the table ACL, timeout, row cap and PII masking.
 - Protected security tables are hidden. Each call is audited as `mcp.<action>`.
 - `ask_textql` never applies changes: approval prompts come back as `needs_approval`. Workforce needs an agent unlock.
