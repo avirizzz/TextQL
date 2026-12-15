@@ -45,7 +45,7 @@ async def test_query_and_guard(server):
     srv, ws, _ = server
     ds = ws["Client Operations"]
     res = await call(srv, "run_query", workspace_id=ds, sql="select count(*) as n from work_orders")
-    assert "n" in json.dumps(res, default=str)
+    assert "| n |" in json.dumps(res, default=str) and "row(s)" in json.dumps(res, default=str)
     with pytest.raises(Exception, match="refused"):
         await call(srv, "run_query", workspace_id=ds, sql="delete from work_orders")
     with pytest.raises(Exception, match="refused|unknown|access"):

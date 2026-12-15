@@ -10,6 +10,7 @@ from app.agent.operation_nodes import render_schema
 from app.db import dialects
 from app.db.models import SqlSafetyError
 from app.mcp.context import McpContext, McpError
+from app.mcp.render import md_table, plan_text, query_result
 from app.security.pii import mask_rows
 from app.tools.sql_exec import explain_sql, run_sql
 from app.tools.sql_guard import validate_sql
@@ -26,11 +27,12 @@ def _sql(text: str) -> str:
 
 def register_tools(server: MCPServer, x: McpContext) -> None:
     @server.tool(annotations=READ_ONLY)
-    async def list_workspaces() -> list[dict[str, Any]]:
+    async def list_workspaces() -> str:
         """List the workspaces (databases) you can query."""
         rows = await x.run(x.c.registry.list, x.user)
         x.audit("list_workspaces")
-        return [{"id": d.id, "name": d.name, "dialect": d.dialect, "description": d.description} for d in rows]
+        return md_table(["id", "name", "dialect", "description"],
+                        [[d.id, d.name, d.dialect, d.description] for d in rows])
 
     @server.tool(annotations=READ_ONLY)
     async def get_schema(workspace_id: str, table: str | None = None) -> str:
@@ -61,7 +63,7 @@ def register_tools(server: MCPServer, x: McpContext) -> None:
         return res.model_dump()
 
     @server.tool(annotations=READ_ONLY)
-    async def run_query(workspace_id: str, sql: str) -> dict[str, Any]:
+    async def run_query(workspace_id: str, sql: str) -> str:
         """Run one read-only SELECT/WITH query (timeout, row cap and PII masking apply)."""
         ds, schema = x.ds(workspace_id), await x.run(x.schema, workspace_id)
         allowed, sql = x.allowed(schema), _sql(sql)
@@ -79,10 +81,10 @@ def register_tools(server: MCPServer, x: McpContext) -> None:
             pii = {c.name for t in schema for c in t.columns if c.pii}
             res.rows = mask_rows(res.columns, res.rows, pii)
         x.audit("run_query", workspace_id, rows=res.row_count)
-        return res.model_dump()
+        return query_result(res, check.normalized_sql or sql)
 
     @server.tool(annotations=READ_ONLY)
-    async def explain_plan(workspace_id: str, sql: str) -> dict[str, Any]:
+    async def explain_plan(workspace_id: str, sql: str) -> str:
         """Query plan and estimated rows scanned for a validated read query."""
         ds, schema = x.ds(workspace_id), await x.run(x.schema, workspace_id)
         check = validate_sql(_sql(sql), schema, ds.dialect, x.allowed(schema), x.c.settings.sql_max_rows)
@@ -91,7 +93,7 @@ def register_tools(server: MCPServer, x: McpContext) -> None:
         plan = await x.run(explain_sql, x.c.registry.engine(ds.id, x.user), check.normalized_sql,
                            x.c.settings.approval_row_threshold)
         x.audit("explain_plan", workspace_id)
-        return plan.model_dump()
+        return plan_text(plan)
 
     @server.tool(annotations=READ_ONLY)
     async def transpile_sql(sql: str, source: str = "sqlite", target: str = "postgres") -> dict[str, Any]:

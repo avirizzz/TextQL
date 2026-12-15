@@ -21,3 +21,6 @@ Prompts: `analyze_table`, `explore_workspace`, `design_from_requirements`.
 - Every query passes the SQL guard (SELECT/WITH only), the table ACL, timeout, row cap and PII masking.
 - Protected security tables are hidden. Each call is audited as `mcp.<action>`.
 - `ask_textql` never applies changes: approval prompts come back as `needs_approval`. Workforce needs an agent unlock.
+
+## Output
+`run_query`, `explain_plan` and `list_workspaces` return Markdown (tables, row count footer, the SQL that ran) instead of raw JSON.
