@@ -5,7 +5,8 @@ from collections.abc import Callable
 from threading import RLock
 
 from app.config import Settings
-from app.db.sandbox import SandboxInfo, SandboxManager
+from app.db.factory import make_manager
+from app.db.sandbox import SandboxInfo
 
 PROFILES = {
     "workforce": ("Workforce Management", "People, access requests, employee cases, assets and approvals"),
@@ -16,8 +17,8 @@ CONTROL_TABLES = frozenset({"employee_agent_passkeys", "critical_action_approval
 
 class EnterpriseCatalog:
     def __init__(self, settings: Settings) -> None:
-        self.sandboxes = SandboxManager(settings.var_dir / "enterprise_workspaces", settings.templates_dir,
-                                        max_per_user=len(PROFILES) + 10, max_mb=settings.max_sandbox_mb)
+        self.sandboxes = make_manager(settings, settings.var_dir / "enterprise_workspaces",
+                                      max_per_user=len(PROFILES) + 10)
         self._lock = RLock()
 
     def for_owner(self, owner: str, provision: bool = True,

@@ -64,7 +64,7 @@ def provision(request: Request, datasource_id: str, body: EnrollIn, user: UserCt
             target_id = account.id
         target_ds = next(info.id for info in c.enterprise.for_owner(body.username) if info.template == "workforce")
     try:
-        key = enroll(c.settings, target_ds, c.sandboxes.db_path(target_ds), target_id, body.employee_code)
+        key = enroll(c.settings, target_ds, c.sandboxes.db_url(target_ds), target_id, body.employee_code)
     except AccessError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     record(request, user, "workspace.employee_enroll", target_ds, {"employee": body.employee_code.upper(),

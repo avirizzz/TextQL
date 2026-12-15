@@ -7,13 +7,14 @@ import sqlite3
 
 import sqlglot
 from langchain_core.messages import HumanMessage, SystemMessage
-from sqlglot import exp
 from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field
+from sqlglot import exp
 
 from app.agent.deps import emit, run_ctx
 from app.agent.llm import StructuredOutputError
 from app.agent.state import AgentState
+from app.db.sandbox import SandboxError
 from app.db.sqlite_safety import install_guards, set_deadline
 from app.security.injection import wrap_untrusted
 from app.tools.schema_diff import changes_payload
@@ -132,7 +133,11 @@ async def create_project(state: AgentState) -> AgentState:
     if not isinstance(decision, dict) or decision.get("approved") is not True:
         return {"direct": "Cancelled. No database was created.", "project_create": False}
     script = draft.get("ddl", "") + ";\n" + draft.get("seed", "")
-    if await asyncio.to_thread(check_script, draft.get("ddl", ""), draft.get("seed", "")):
+    try:
+        if await asyncio.to_thread(check_script, draft.get("ddl", ""), draft.get("seed", "")):
+            raise SandboxError("script check failed")
+        await asyncio.to_thread(ctx.deps.sandboxes.check_script, script)  # dry run on the real engine
+    except SandboxError:
         return {"direct": "The design no longer builds cleanly; ask me to revise it.", "project_create": False}
     if await asyncio.to_thread(_empty_own_workspace, ctx):  # started from "New workspace": build it right here
         info = await asyncio.to_thread(ctx.deps.sandboxes.apply_script, ctx.ds_id, script)

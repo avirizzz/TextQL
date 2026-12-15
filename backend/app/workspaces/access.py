@@ -2,16 +2,14 @@
 from __future__ import annotations
 
 import hmac
-import sqlite3
-from contextlib import closing
 from datetime import timedelta
-from pathlib import Path
 from secrets import token_urlsafe
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.config import Settings
 from app.core.types import AgentAccess, UserCtx
+from app.db.connection import get_engine
 from app.store.db import session_scope
 from app.store.models import utcnow
 from app.workspaces.models import EmployeeCredential
@@ -25,14 +23,18 @@ def secret_digest(settings: Settings, purpose: str, value: str) -> str:
     return hmac.digest(settings.resolved_jwt_secret().encode(), f"{purpose}\0{value}".encode(), "sha256").hex()
 
 
-def enroll(settings: Settings, datasource_id: str, path: Path, user_id: int, employee_code: str) -> str:
-    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as db:
-        employee = db.execute(
-            """SELECT e.id, e.employee_code, a.id, a.role_profile
-               FROM employees e JOIN employee_agents a ON a.employee_id = e.id
-               WHERE e.employee_code = ? AND a.status = 'active'""",
-            (employee_code.upper(),),
-        ).fetchone()
+_EMPLOYEE_SQL = text("""SELECT e.id, e.employee_code, a.id, a.role_profile
+    FROM employees e JOIN employee_agents a ON a.employee_id = e.id
+    WHERE e.employee_code = :code AND a.status = 'active'""")
+
+
+def enroll(settings: Settings, datasource_id: str, url: str, user_id: int, employee_code: str) -> str:
+    engine = get_engine(url)
+    try:
+        with engine.connect() as db:
+            employee = db.execute(_EMPLOYEE_SQL, {"code": employee_code.upper()}).fetchone()
+    finally:
+        engine.dispose()
     if employee is None:
         raise AccessError("This employee does not have an active agent.")
     raw = "wk_" + token_urlsafe(24)

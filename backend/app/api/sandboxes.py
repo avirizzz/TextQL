@@ -54,9 +54,9 @@ def clone(request: Request, body: SandboxClone, user: UserCtx = User, c: Contain
         if user.allowed_tables is not None:  # a full copy would bypass the table ACL
             raise HTTPException(status_code=403, detail="table-restricted users cannot clone a primary source")
         source = primary_path(c, ds.id)
-    else:
-        source = c.sandboxes.db_path(own_sandbox(c, ds.id, user).id)
     try:
+        if ds.kind != "primary":
+            source = c.sandboxes.db_path(own_sandbox(c, ds.id, user).id)
         info = c.sandboxes.clone_db(user.username, body.name, source)
     except (SandboxError, ValueError) as exc:
         raise sandbox_error(exc) from None

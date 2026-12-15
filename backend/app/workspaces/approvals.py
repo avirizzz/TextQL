@@ -2,18 +2,18 @@
 from __future__ import annotations
 
 import hmac
-import sqlite3
-from contextlib import closing
 from datetime import timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import uuid4
 
 import structlog
-from sqlalchemy import update
+from sqlalchemy import text, update
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.core.types import UserCtx
+from app.db.connection import get_engine
 from app.db.sandbox import SandboxError
 from app.security.audit import audit
 from app.store.db import session_scope
@@ -118,16 +118,24 @@ def _mirror(settings: Settings, item: ActionApproval, user: UserCtx) -> None:
         info = manager.get(item.datasource_id)
         if info.owner != user.username or info.template != "workforce":
             return
-        with closing(sqlite3.connect(f"{manager.db_path(info.id).as_uri()}?mode=rw", uri=True)) as db, db:
-            db.execute("PRAGMA foreign_keys=ON")
-            db.execute("""
-                INSERT INTO critical_action_approvals (
-                    id, employee_id, agent_id, action_type, target_ref, action_digest,
-                    key_fingerprint, issued_at, expires_at, consumed_at, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET status = excluded.status
-            """, (item.id, item.employee_id, item.agent_id, item.channel, item.datasource_id, item.action_digest,
-                  item.key_fingerprint, item.key_issued_at.isoformat(), item.expires_at.isoformat(),
-                  item.consumed_at.isoformat(), item.status))
-    except (OSError, SandboxError, sqlite3.Error) as exc:
+        conflict = ("ON DUPLICATE KEY UPDATE status = VALUES(status)" if manager.dialect == "mysql"
+                    else "ON CONFLICT(id) DO UPDATE SET status = excluded.status")
+        stmt = text(f"""
+            INSERT INTO critical_action_approvals (
+                id, employee_id, agent_id, action_type, target_ref, action_digest,
+                key_fingerprint, issued_at, expires_at, consumed_at, status
+            ) VALUES (:id, :emp, :agent, :channel, :target, :digest, :fp, :issued, :expires, :consumed, :status)
+            {conflict}
+        """)
+        params = {"id": item.id, "emp": item.employee_id, "agent": item.agent_id, "channel": item.channel,
+                  "target": item.datasource_id, "digest": item.action_digest, "fp": item.key_fingerprint,
+                  "issued": item.key_issued_at.isoformat(), "expires": item.expires_at.isoformat(),
+                  "consumed": item.consumed_at.isoformat(), "status": item.status}
+        engine = get_engine(manager.db_url(info.id), readonly=False)
+        try:
+            with engine.begin() as db:
+                db.execute(stmt, params)
+        finally:
+            engine.dispose()
+    except (OSError, SandboxError, SQLAlchemyError) as exc:
         log.warning("workspace_ledger_mirror_failed", action_id=item.id, error=type(exc).__name__)

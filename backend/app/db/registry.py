@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 from threading import RLock
 
 from sqlalchemy import Engine, make_url
 
 from app.core.types import Datasource, Dialect, UserCtx
-from app.db.connection import get_engine, sqlite_url
+from app.db.connection import get_engine
 from app.db.introspect import get_schema, schema_fingerprint
 from app.db.models import TableSchema
 
@@ -25,11 +24,12 @@ def _dialect(url: str) -> Dialect:
 
 class DatasourceRegistry:
     def __init__(self, primaries: dict[str, tuple[str, str, str]],
-                 sandbox_path: Callable[[str], Path | None],
+                 sandbox_url: Callable[[str], str | None],
                  sandbox_list: Callable[[str | None], list[tuple[str, str, str]]],
-                 enterprise: bool = False) -> None:
+                 enterprise: bool = False, sandbox_dialect: Dialect = "sqlite") -> None:
         self._primaries = dict(primaries)
-        self._path = sandbox_path
+        self._url = sandbox_url
+        self._sandbox_dialect = sandbox_dialect
         self._sandboxes = sandbox_list
         self._enterprise = enterprise
         self._profiles: dict[str, tuple[str, str]] = {}
@@ -46,8 +46,8 @@ class DatasourceRegistry:
 
     def _sandbox(self, ds_id: str, name: str, owner: str, user: UserCtx) -> Datasource:
         profile, description = self._profiles.get(ds_id, (None, ""))
-        return Datasource(id=ds_id, name=name, owner=owner, kind="sandbox", readonly=not user.can_write,
-                          workspace_profile=profile, description=description)
+        return Datasource(id=ds_id, name=name, owner=owner, kind="sandbox", dialect=self._sandbox_dialect,
+                          readonly=not user.can_write, workspace_profile=profile, description=description)
 
     def list(self, user: UserCtx) -> list[Datasource]:
         result = [self._primary(key) for key in self._primaries]
@@ -77,10 +77,9 @@ class DatasourceRegistry:
                 if source.kind == "primary":
                     url = self._primaries[ds_id][1]
                 else:
-                    path = self._path(ds_id)
-                    if path is None:
+                    url = self._url(ds_id)
+                    if url is None:
                         raise KeyError(ds_id)
-                    url = sqlite_url(path)
                 self._engines[key] = get_engine(url, readonly=not write)
             return self._engines[key]
 

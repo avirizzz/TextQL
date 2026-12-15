@@ -98,6 +98,10 @@ def _affinity(rows: list[list[Any]], i: int) -> str:
     return "TEXT"
 
 
+_QUOTE = {"sqlite": '"', "mysql": "`"}
+_MYSQL_TYPES = {"INTEGER": "BIGINT", "REAL": "DOUBLE", "TEXT": "LONGTEXT"}
+
+
 def _bind(v: Any) -> Any:
     if isinstance(v, bool):
         return int(v)
@@ -108,8 +112,9 @@ def import_table(engine_rw: Engine, table_name: str, columns: list[str], rows: l
     """Create table_name on a writable sandbox engine and insert rows in one transaction."""
     if not _TABLE_NAME.match(table_name or ""):
         raise ValueError("invalid table name")
-    if engine_rw.dialect.name != "sqlite":
-        raise ValueError("import is only supported for SQLite sandboxes")
+    dialect = engine_rw.dialect.name
+    if dialect not in _QUOTE:
+        raise ValueError("import is only supported for SQLite and MySQL sandboxes")
     if engine_rw.get_execution_options().get("textql_readonly", True):
         raise PermissionError("writable sandbox connection required")
     if not columns or len(rows) > MAX_ROWS:
@@ -117,11 +122,13 @@ def import_table(engine_rw: Engine, table_name: str, columns: list[str], rows: l
     cols = sanitize_identifiers(columns)
     if table_name in set(inspect(engine_rw).get_table_names()):
         raise ValueError(f"table {table_name} already exists")
-    ddl = ", ".join(f'"{c}" {_affinity(rows, i)}' for i, c in enumerate(cols))
-    insert = f'INSERT INTO "{table_name}" VALUES ({",".join("?" * len(cols))})'
+    q, mark = _QUOTE[dialect], "%s" if dialect == "mysql" else "?"
+    types = _MYSQL_TYPES if dialect == "mysql" else {}
+    ddl = ", ".join(f"{q}{c}{q} {types.get(t := _affinity(rows, i), t)}" for i, c in enumerate(cols))
+    insert = f"INSERT INTO {q}{table_name}{q} VALUES ({','.join([mark] * len(cols))})"
     data = [tuple(_bind(v) for v in (list(r) + [None] * len(cols))[:len(cols)]) for r in rows]
     with engine_rw.begin() as conn:
-        conn.exec_driver_sql(f'CREATE TABLE "{table_name}" ({ddl})')
+        conn.exec_driver_sql(f"CREATE TABLE {q}{table_name}{q} ({ddl})")
         if data:
             conn.exec_driver_sql(insert, data)
     return len(data)

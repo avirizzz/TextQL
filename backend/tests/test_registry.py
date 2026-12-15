@@ -13,7 +13,7 @@ def registry(database: Path) -> DatasourceRegistry:
     sandboxes = [("sandbox-a", "Alice sandbox", "alice"), ("sandbox-b", "Bob sandbox", "bob")]
     return DatasourceRegistry(
         {"shop": ("Shop", sqlite_url(database), "Sales data")},
-        lambda ds_id: database if ds_id in {"sandbox-a", "sandbox-b"} else None,
+        lambda ds_id: sqlite_url(database) if ds_id in {"sandbox-a", "sandbox-b"} else None,
         lambda owner: [item for item in sandboxes if owner is None or item[2] == owner],
     )
 

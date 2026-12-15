@@ -11,6 +11,7 @@ import structlog
 
 from app.config import Settings, get_settings
 from app.core.types import UserCtx
+from app.db.factory import make_manager
 from app.db.registry import DatasourceRegistry
 from app.db.sandbox import SandboxError, SandboxManager
 from app.memory.store import MemoryService, open_store
@@ -64,14 +65,14 @@ def build_container(settings: Settings | None = None, *, use_embeddings: bool = 
     s = settings or get_settings()
     init_db(s.app_db_url)
     catalog = EnterpriseCatalog(s) if enterprise_workspaces else None
-    mgr = catalog.sandboxes if catalog else SandboxManager(
-        s.sandboxes_dir, s.templates_dir, s.max_sandboxes_per_user, s.max_sandbox_mb,
+    mgr = catalog.sandboxes if catalog else make_manager(
+        s, s.sandboxes_dir, max_per_user=s.max_sandboxes_per_user,
     )
 
-    def sandbox_path(sid: str) -> Path | None:
+    def sandbox_url(sid: str) -> str | None:
         try:
             mgr.get(sid)
-            return mgr.db_path(sid)
+            return mgr.db_url(sid)
         except (SandboxError, ValueError):
             return None
 
@@ -85,7 +86,8 @@ def build_container(settings: Settings | None = None, *, use_embeddings: bool = 
                 registry.register_workspace(row.id, row.template, PROFILES[row.template][1])
         return [(sb.id, sb.name, sb.owner) for sb in rows]
 
-    registry = DatasourceRegistry({} if catalog else _primaries(s), sandbox_path, sandbox_list, bool(catalog))
+    registry = DatasourceRegistry({} if catalog else _primaries(s), sandbox_url, sandbox_list, bool(catalog),
+                                  mgr.dialect)
     docs = {"retail": load_docs(s.data_dir / "schema_docs.yaml")}
     return Container(
         settings=s, registry=registry, sandboxes=mgr,

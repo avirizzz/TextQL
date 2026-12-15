@@ -201,23 +201,39 @@ def explain_sql(engine: Engine, sql: str, approval_row_threshold: int = 400_000)
         return _server_plan(conn, query, approval_row_threshold)
 
 
+def _run_statements(conn: Connection, statements: list[str]) -> int:
+    affected = 0
+    for statement in statements:
+        with conn.exec_driver_sql(statement.replace("%", "%%")) as cursor:
+            if cursor.returns_rows:
+                while cursor.fetchmany(256):
+                    pass
+            elif cursor.rowcount and cursor.rowcount > 0:
+                affected += cursor.rowcount
+    return affected
+
+
 def execute_write(engine: Engine, sql: str, schema: list[TableSchema], *, timeout_s: float = 10) -> WriteResult:
-    if engine.dialect.name != "sqlite" or engine.get_execution_options().get("textql_readonly") is not False:
+    dialect = engine.dialect.name
+    if dialect not in {"sqlite", "mysql"} or engine.get_execution_options().get("textql_readonly") is not False:
         raise SqlSafetyError("Sandbox write engine required")
-    result = validate_sql(sql, schema, mode="write")
+    result = validate_sql(sql, schema, dialect=dialect, mode="write")
     if not result.ok or result.normalized_sql is None:
         raise SqlSafetyError("; ".join(result.errors))
-    statements = [_render(tree, "sqlite") for tree in _parse(result.normalized_sql, "sqlite", write=True)]
+    statements = [_render(tree, dialect) for tree in _parse(result.normalized_sql, dialect, write=True)]
     started = monotonic()
     with engine.begin() as conn, _deadline(conn, timeout_s):
-        conn.exec_driver_sql("BEGIN")
-        db: sqlite3.Connection = conn.connection.driver_connection
-        before = db.total_changes
-        for statement in statements:
-            with conn.exec_driver_sql(statement) as cursor:
-                if cursor.returns_rows:
-                    while cursor.fetchmany(256):
-                        pass
-        affected = db.total_changes - before
+        if dialect == "mysql":
+            affected = _run_statements(conn, statements)  # DDL commits implicitly; snapshots guard it
+        else:
+            conn.exec_driver_sql("BEGIN")
+            db: sqlite3.Connection = conn.connection.driver_connection
+            before = db.total_changes
+            for statement in statements:
+                with conn.exec_driver_sql(statement) as cursor:
+                    if cursor.returns_rows:
+                        while cursor.fetchmany(256):
+                            pass
+            affected = db.total_changes - before
     return WriteResult(statements=len(statements), rows_affected=affected,
                        elapsed_ms=int((monotonic() - started) * 1000))

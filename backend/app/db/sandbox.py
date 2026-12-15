@@ -16,6 +16,7 @@ from time import monotonic
 import yaml
 from pydantic import BaseModel, Field, TypeAdapter
 
+from app.db.connection import sqlite_url
 from app.db.sqlite_safety import install_guards, set_deadline
 
 _SANDBOX_ID = re.compile(r"sbx-[a-z0-9-]{1,40}-[0-9a-f]{6}")
@@ -56,6 +57,8 @@ class _Template(TemplateInfo):
 
 
 class SandboxManager:
+    dialect = "sqlite"
+
     def __init__(self, root: Path, templates_dir: Path, max_per_user: int = 10, max_mb: int = 200) -> None:
         self.root = root.resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -106,6 +109,12 @@ class SandboxManager:
 
     def db_path(self, sandbox_id: str) -> Path:
         return self._file(self._folder(sandbox_id) / "db.sqlite")
+
+    def db_url(self, sandbox_id: str) -> str:
+        return sqlite_url(self.db_path(sandbox_id))
+
+    def check_script(self, sql: str) -> None:
+        """Dry-run hook; SQLite designs are already checked in memory."""
 
     def _metadata(self) -> Iterator[SandboxInfo]:
         for folder in sorted(self.root.iterdir()):
