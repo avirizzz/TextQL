@@ -40,7 +40,7 @@ def _docs() -> SchemaDocs:
 
 @pytest.fixture()
 def ret(tmp_path: Path) -> Retriever:
-    r = Retriever(tmp_path / "idx", use_embeddings=False)
+    r = Retriever(tmp_path / "idx")
     assert r.index_datasource("ds1", _schemas(), _docs(), "fp1")
     return r
 
@@ -88,10 +88,10 @@ def test_index_idempotent_and_rebuilds(ret: Retriever, tmp_path: Path) -> None:
 
 
 def test_verified_query_persists_across_restart(tmp_path: Path) -> None:
-    r = Retriever(tmp_path / "idx", use_embeddings=False)
+    r = Retriever(tmp_path / "idx")
     r.index_datasource("ds1", _schemas(), _docs(), "fp1")
     r.add_verified_query("ds1", "Total salary by employee", "SELECT SUM(salary) FROM employees")
-    r2 = Retriever(tmp_path / "idx", use_embeddings=False)
+    r2 = Retriever(tmp_path / "idx")
     assert r2.index_datasource("ds1", _schemas(), _docs(), "fp1") is False
     ex = r2.find_similar_queries("ds1", "salary total employee")
     assert ex[0].source == "verified"
@@ -105,14 +105,47 @@ def test_verified_survives_reindex(ret: Retriever) -> None:
     assert ret.find_similar_queries("ds1", "count shipments")[0].source == "verified"
 
 
-def test_embedding_failure_falls_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import chromadb
+class _FakeStore:
+    """Deterministic stand-in for PineconeStore: cosine over bag-of-words vectors."""
 
-    def boom(*a: object, **k: object) -> None:
-        raise RuntimeError("offline")
+    def __init__(self) -> None:
+        self.ns: dict[str, dict[str, list[float]]] = {}
 
-    monkeypatch.setattr(chromadb, "PersistentClient", boom)
-    r = Retriever(tmp_path / "idx", use_embeddings=True)
+    @staticmethod
+    def _vec(text: str) -> list[float]:
+        v = [0.0] * 64
+        for w in text.lower().split():
+            v[hash(w) % 64] += 1.0
+        return v
+
+    def replace(self, name, ids, docs, metas):
+        self.ns[name] = {i: self._vec(d) for i, d in zip(ids, docs, strict=True)}
+
+    def rank(self, name, query, allowed=None):
+        q = self._vec(query)
+        nq = sum(x * x for x in q) ** 0.5 or 1.0
+
+        def cos(v: list[float]) -> float:
+            return sum(a * b for a, b in zip(q, v, strict=True)) / (nq * (sum(x * x for x in v) ** 0.5 or 1.0))
+
+        ranked = sorted(self.ns.get(name, {}).items(), key=lambda kv: -cos(kv[1]))
+        return [i for i, _ in ranked if allowed is None or i in allowed]
+
+
+def test_vector_store_used(tmp_path: Path) -> None:
+    store = _FakeStore()
+    r = Retriever(tmp_path / "idx", store)
+    r.index_datasource("ds1", _schemas(), _docs(), "fp1")
+    assert any(k.startswith("tables_") for k in store.ns)
+    assert r.search_tables("ds1", "employees")[0].table == "employees"
+
+
+def test_embedding_failure_falls_back(tmp_path: Path) -> None:
+    class Boom(_FakeStore):
+        def replace(self, *a: object, **k: object) -> None:
+            raise RuntimeError("offline")
+
+    r = Retriever(tmp_path / "idx", Boom())
     r.index_datasource("ds1", _schemas(), _docs(), "fp1")
     assert r.search_tables("ds1", "employees")[0].table == "employees"
 

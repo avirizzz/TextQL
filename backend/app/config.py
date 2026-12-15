@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     postgres_test_url: str | None = None
     mysql_test_url: str | None = None
 
+    # Vector DB (Pinecone, cosine) and MySQL workspace server
+    pinecone_api_key: SecretStr | None = None
+    pinecone_index: str = "textql"
+    pinecone_cloud: str = "aws"
+    pinecone_region: str = "us-east-1"
+    mysql_url: str | None = None  # server URL without a database, e.g. mysql+pymysql://user:pw@127.0.0.1:3306
+
     # LLM (Groq via init_chat_model)
     groq_api_key: SecretStr | None = None
     llm_model: str = "groq:openai/gpt-oss-120b"
@@ -87,8 +94,8 @@ class Settings(BaseSettings):
         return self.var_dir / "llm_cache.db"
 
     @property
-    def chroma_dir(self) -> Path:
-        return self.var_dir / "chroma"
+    def retrieval_dir(self) -> Path:
+        return self.var_dir / "retrieval"
 
     @property
     def llm_enabled(self) -> bool:

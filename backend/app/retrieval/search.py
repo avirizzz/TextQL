@@ -1,4 +1,4 @@
-"""Hybrid retriever: BM25 + optional Chroma vectors fused with RRF, plus FK-neighbour boost."""
+"""Hybrid retriever: BM25 + optional Pinecone vectors fused with RRF, plus FK-neighbour boost."""
 from __future__ import annotations
 
 import hashlib
@@ -58,31 +58,16 @@ class _Ds:
 
 
 class Retriever:
-    def __init__(self, persist_dir: Path, use_embeddings: bool = True) -> None:
+    def __init__(self, persist_dir: Path, store: Any = None) -> None:
         self.dir = Path(persist_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self._ds: dict[str, _Ds] = {}
         self._glossary: list[dict[str, Any]] = []
         self._gindex = TextIndex([])
-        self._client: Any = None
-        self._ef: Any = None
-        if use_embeddings:
-            self._init_chroma()
+        self._client: Any = store  # PineconeStore (cosine) or None -> lexical only
         self._load_sidecars()
 
-    # ---- vector backend (optional) ----
-    def _init_chroma(self) -> None:
-        try:
-            import chromadb
-            from chromadb.config import Settings
-            from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
-
-            self._client = chromadb.PersistentClient(
-                path=str(self.dir / "chroma"), settings=Settings(anonymized_telemetry=False))
-            self._ef = DefaultEmbeddingFunction()
-        except Exception as exc:  # noqa: BLE001
-            self._disable(exc)
-
+    # ---- vector backend (optional; failures fall back to lexical) ----
     def _disable(self, exc: Exception) -> None:
         log.warning("vector_search_disabled", error=type(exc).__name__, detail=str(exc)[:200])
         self._client = None
@@ -91,13 +76,7 @@ class Retriever:
         if not self._client:
             return
         try:
-            try:
-                self._client.delete_collection(name)
-            except Exception:  # noqa: BLE001
-                pass
-            col = self._client.create_collection(name, embedding_function=self._ef)
-            if ids:
-                col.add(ids=ids, documents=docs, metadatas=metas)
+            self._client.replace(name, ids, docs, metas)
         except Exception as exc:  # noqa: BLE001
             self._disable(exc)
 
@@ -105,12 +84,7 @@ class Retriever:
         if not self._client:
             return []
         try:
-            col = self._client.get_collection(name, embedding_function=self._ef)
-            n = col.count()
-            if n == 0:
-                return []
-            ids = col.query(query_texts=[query], n_results=n)["ids"][0]
-            return [i for i in ids if allowed is None or i in allowed]
+            return self._client.rank(name, query, allowed)
         except Exception as exc:  # noqa: BLE001
             self._disable(exc)
             return []

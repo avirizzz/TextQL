@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
@@ -45,6 +45,20 @@ def _primaries(s: Settings) -> dict[str, tuple[str, str, str]]:
     return out
 
 
+def _vector_store(s: Settings) -> Any:
+    """Pinecone store when a key is set; any failure degrades to lexical search."""
+    if not (s.pinecone_api_key and s.pinecone_api_key.get_secret_value()):
+        return None
+    try:
+        from app.retrieval.vectors import PineconeStore
+
+        return PineconeStore(s.pinecone_api_key.get_secret_value(), s.pinecone_index,
+                             s.pinecone_cloud, s.pinecone_region)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("pinecone_unavailable", error=type(exc).__name__, detail=str(exc)[:200])
+        return None
+
+
 def build_container(settings: Settings | None = None, *, use_embeddings: bool = True,
                     enterprise_workspaces: bool = False) -> Container:
     s = settings or get_settings()
@@ -75,7 +89,7 @@ def build_container(settings: Settings | None = None, *, use_embeddings: bool = 
     docs = {"retail": load_docs(s.data_dir / "schema_docs.yaml")}
     return Container(
         settings=s, registry=registry, sandboxes=mgr,
-        retriever=Retriever(s.chroma_dir, use_embeddings=use_embeddings),
+        retriever=Retriever(s.retrieval_dir, _vector_store(s) if use_embeddings else None),
         memory=MemoryService(open_store(s.memory_db)), docs=docs, enterprise=catalog,
     )
 
