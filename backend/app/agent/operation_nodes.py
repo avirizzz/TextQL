@@ -21,6 +21,8 @@ from app.agent.state import AgentState
 from app.db.models import SqlSafetyError, TableSchema
 from app.security.injection import clean_user_text, scan_text, wrap_untrusted
 from app.security.rbac import has_perm
+from app.tools.datagen import DatagenError, build_insert, engine_sampler
+from app.tools.datagen_request import parse_request
 from app.tools.sql_exec import explain_sql
 from app.tools.sql_guard import validate_sql
 
@@ -130,6 +132,16 @@ def _kind(sql: str, mode: str, schema: list[TableSchema], ctx: RunCtx) -> str:
     return "read" if inferred.ok else "write"
 
 
+def _generated_rows(ctx: RunCtx, question: str, schema: list[TableSchema]) -> str:
+    """Dummy-data requests become a deterministic INSERT; it still goes through approval like any write."""
+    found = parse_request(question, [t.name for t in schema])
+    if not found:
+        return ""
+    table = next(t for t in schema if t.name == found[0])
+    engine = ctx.deps.registry.engine(ctx.ds_id, ctx.user)
+    return build_insert(table, found[1], ctx.dialect(), engine_sampler(engine))
+
+
 async def prepare_operation(state: AgentState) -> AgentState:
     ctx = run_ctx()
     question = state["question"]
@@ -150,6 +162,11 @@ async def prepare_operation(state: AgentState) -> AgentState:
     schema = await asyncio.to_thread(visible_schema, ctx)
     if not schema:
         return {"direct": "There are no tables available to your account in this workspace."}
+    if not explicit and state["intent"] == "sandbox_write":
+        try:
+            explicit = await asyncio.to_thread(_generated_rows, ctx, question, schema)
+        except DatagenError as exc:
+            return {"direct": str(exc)}
     tables = await asyncio.to_thread(_context_tables, ctx, question, schema)
     emit("tables", tables=[t.name for t in tables], columns={t.name: [c.name for c in t.columns] for t in tables})
     if not explicit and not ctx.llm.available:

@@ -79,3 +79,23 @@ def test_check_script_dry_run(mgr: MysqlSandboxManager) -> None:
     mgr.check_script("CREATE TABLE ok_t(id INTEGER PRIMARY KEY, n TEXT UNIQUE);")
     with pytest.raises(Exception):  # noqa: B017, PT011
         mgr.check_script("CREATE TABLE bad(")
+
+
+def test_datagen_on_mysql(mgr: MysqlSandboxManager) -> None:
+    from app.tools.datagen import build_insert, engine_sampler
+
+    info = mgr.create("pytest", "Datagen Probe", "starter")
+    rw = get_engine(mgr.db_url(info.id), readonly=False)
+    for stmt in ("CREATE TABLE dg_parent (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(40) NOT NULL)",
+                 "CREATE TABLE dg_child (id BIGINT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(80) NOT NULL,"
+                 " amount DECIMAL(10,2), created_at DATETIME, parent_id BIGINT NOT NULL,"
+                 " FOREIGN KEY (parent_id) REFERENCES dg_parent(id))",
+                 "INSERT INTO dg_parent (name) VALUES ('a'),('b')"):
+        with rw.begin() as conn:
+            conn.exec_driver_sql(stmt)
+    ro = get_engine(mgr.db_url(info.id))
+    schema = {t.name: t for t in get_schema(ro)}
+    sql = build_insert(schema["dg_child"], 40, "mysql", engine_sampler(ro), seed=5)
+    assert execute_write(rw, sql, get_schema(rw)).rows_affected == 40
+    with rw.connect() as conn:
+        assert conn.exec_driver_sql("SELECT COUNT(*) FROM dg_child").scalar() == 40

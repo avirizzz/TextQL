@@ -14,7 +14,7 @@ from app.mcp.tools import register_tools
 from app.mcp.write_tools import register_write_tools
 
 INSTRUCTIONS = ("TextQL: governed, read-only SQL over enterprise workspaces. Call list_workspaces first, then "
-                "get_schema/search_tables, then run_query or ask_textql. Results are PII-masked and audited. Writes: propose_write only; "
+                "get_schema/search_tables, then run_query or ask_textql. Results are PII-masked and audited. Writes: propose_write or propose_dummy_data only; "
                 "a human approves them in TextQL.")
 
 

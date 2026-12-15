@@ -15,6 +15,7 @@ from app.agent.operation_nodes import _NATURAL_TERMINAL, _explicit_sql, clean_qu
 from app.agent.operation_policy import visible_schema
 from app.agent.schema_reply import explain_schema
 from app.agent.state import AgentState
+from app.tools.datagen_request import wants_generated_rows
 
 
 def _attachment_text(attachments: list[dict]) -> list[str]:
@@ -60,6 +61,8 @@ async def route(state: AgentState) -> AgentState:
     explicit, lane = _explicit_sql(question)
     if explicit:
         return {"intent": "shell" if lane == "terminal" or state.get("terminal_only") else "data_question"}
+    if wants_generated_rows(question):  # "generate 50 dummy rows for orders": deterministic write lane
+        return {"intent": "sandbox_write"}
     if not ctx.llm.available:
         return {"intent": "data_question"}
     if _NATURAL_TERMINAL.search(question):  # "ssh in and ...": run it through the console, no clarifying detour

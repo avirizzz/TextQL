@@ -16,7 +16,7 @@ Writer = Depends(require_perm("write"))
 Reader = Depends(require_perm("read"))
 Ctr = Depends(get_container)
 TOOLS = ["list_workspaces", "get_schema", "search_tables", "validate_query", "run_query", "explain_plan",
-         "transpile_sql", "ask_textql", "propose_write", "proposal_status"]
+         "transpile_sql", "ask_textql", "propose_write", "propose_dummy_data", "proposal_status"]
 
 
 @router.get("/info")

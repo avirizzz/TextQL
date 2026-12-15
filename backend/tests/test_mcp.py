@@ -38,7 +38,7 @@ async def test_only_propose_tool_can_write(server):
     names = {t.name for t in tools}
     assert {"list_workspaces", "run_query", "ask_textql", "get_schema"} <= names
     assert not names & {"apply_write", "execute_write", "run_write"}
-    assert {t.name for t in tools if not t.annotations.read_only_hint} == {"propose_write"}
+    assert {t.name for t in tools if not t.annotations.read_only_hint} == {"propose_write", "propose_dummy_data"}
 
 
 async def test_query_and_guard(server):
@@ -91,6 +91,20 @@ async def test_propose_write_needs_human_approval(server):
     assert done["status"] == "applied" and done["decided_by"] == human.username
     with pytest.raises(proposals.ProposalError):
         proposals.approve(x.c, row["id"], human)  # single use
+
+
+async def test_propose_dummy_data_is_gated_and_scoped(server):
+    from app.mcp import proposals
+    srv, ws, x = server
+    ds = ws["Client Operations"]
+    with pytest.raises(Exception, match="protected|unknown"):
+        await call(srv, "propose_dummy_data", workspace_id=ds, table="employee_agent_passkeys", rows=3)
+    with pytest.raises(Exception, match="unknown table"):
+        await call(srv, "propose_dummy_data", workspace_id=ds, table="nope", rows=3)
+    out = await call(srv, "propose_dummy_data", workspace_id=ds, table="work_orders", rows=5)
+    assert "pending" in json.dumps(out, default=str)
+    row = next(p for p in proposals.list_all() if p["status"] == "pending")
+    assert row["proposer"] == x.user.username and "INSERT" in json.dumps(row["statements"]).upper()
 
 
 async def test_tool_calls_are_recorded_as_studio_traces(server):
