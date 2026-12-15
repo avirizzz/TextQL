@@ -11,9 +11,11 @@ from app.config import get_settings
 from app.mcp.context import McpContext, load_user
 from app.mcp.resources import register_resources
 from app.mcp.tools import register_tools
+from app.mcp.write_tools import register_write_tools
 
 INSTRUCTIONS = ("TextQL: governed, read-only SQL over enterprise workspaces. Call list_workspaces first, then "
-                "get_schema/search_tables, then run_query or ask_textql. Results are PII-masked and audited.")
+                "get_schema/search_tables, then run_query or ask_textql. Results are PII-masked and audited. Writes: propose_write only; "
+                "a human approves them in TextQL.")
 
 
 def build_server(x: McpContext, *, with_agent: bool = True) -> MCPServer:
@@ -31,6 +33,7 @@ def build_server(x: McpContext, *, with_agent: bool = True) -> MCPServer:
 
     server = MCPServer("textql", instructions=INSTRUCTIONS, lifespan=lifespan)
     register_tools(server, x)
+    register_write_tools(server, x)
     register_resources(server, x)
     return server
 

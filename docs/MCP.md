@@ -1,6 +1,6 @@
 # TextQL MCP server
 
-Read-only MCP server over stdio. Tools: `list_workspaces`, `get_schema`, `search_tables`, `validate_query`,
+MCP server over stdio: read-only, plus approval-gated write proposals. Tools: `list_workspaces`, `get_schema`, `search_tables`, `validate_query`,
 `run_query`, `explain_plan`, `transpile_sql`, `ask_textql`. Resource: `textql://workspace/{id}/schema`.
 Prompts: `analyze_table`, `explore_workspace`, `design_from_requirements`.
 
@@ -17,7 +17,7 @@ Prompts: `analyze_table`, `explore_workspace`, `design_from_requirements`.
 ```
 
 ## Safety
-- The identity is always capped at `viewer`, whatever the account's real role. No write tools exist.
+- The identity is always capped at `viewer`, whatever the account's real role. The only write-capable tool is `propose_write`: it stores a validated, pending proposal (30 min TTL, max 20 pending) and never applies it. A human with the `write` permission approves or rejects it via `/api/mcp/proposals`; approval re-validates with the approver's ACL, snapshots, then executes. `proposal_status` reports the outcome. Protected tables are always refused; every step is audited as `mcp.*`.
 - Every query passes the SQL guard (SELECT/WITH only), the table ACL, timeout, row cap and PII masking.
 - Protected security tables are hidden. Each call is audited as `mcp.<action>`.
 - `ask_textql` never applies changes: approval prompts come back as `needs_approval`. Workforce needs an agent unlock.

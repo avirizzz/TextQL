@@ -91,3 +91,21 @@ class AuditEvent(Base):
     ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+
+
+class McpProposal(Base):
+    """A write drafted by an MCP client; only a human with write rights can apply it."""
+    __tablename__ = "mcp_proposals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    proposer: Mapped[str] = mapped_column(String(64))
+    datasource_id: Mapped[str] = mapped_column(String(128), index=True)
+    sql: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    statements: Mapped[Any] = mapped_column(JSON)
+    destructive: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    decided_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    result: Mapped[str] = mapped_column(String(400), default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(nullable=True)

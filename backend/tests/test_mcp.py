@@ -32,13 +32,13 @@ async def call(server, name, **args):
     return out
 
 
-async def test_tools_listed_are_read_only(server):
+async def test_only_propose_tool_can_write(server):
     srv, _, _ = server
     tools = await srv.list_tools()
     names = {t.name for t in tools}
     assert {"list_workspaces", "run_query", "ask_textql", "get_schema"} <= names
     assert not names & {"apply_write", "execute_write", "run_write"}
-    assert all(t.annotations and t.annotations.read_only_hint for t in tools)
+    assert {t.name for t in tools if not t.annotations.read_only_hint} == {"propose_write"}
 
 
 async def test_query_and_guard(server):
@@ -70,3 +70,24 @@ async def test_unknown_workspace_and_agent_unavailable(server):
         await call(srv, "get_schema", workspace_id="nope")
     with pytest.raises(Exception, match="agent unavailable"):
         await call(srv, "ask_textql", workspace_id=ws["Client Operations"], question="how many orders?")
+
+
+async def test_propose_write_needs_human_approval(server):
+    from app.mcp import proposals
+    srv, ws, x = server
+    ds = ws["Client Operations"]
+    sql = "update work_orders set status='complete' where id=1"
+    with pytest.raises(Exception, match="not a write|refused|guard|read-only"):
+        await call(srv, "propose_write", workspace_id=ds, sql="select 1")  # not a write
+    with pytest.raises(Exception, match="security|refused|guard"):
+        await call(srv, "propose_write", workspace_id=ds, sql="delete from employee_agent_passkeys where 1=1")
+    out = await call(srv, "propose_write", workspace_id=ds, sql=sql, reason="close it")
+    pid = json.dumps(out, default=str)
+    assert "pending" in pid and "Not applied" in pid
+    row = next(p for p in proposals.list_all() if p["status"] == "pending")
+    assert row["proposer"] == x.user.username
+    human = x.user.model_copy(update={"role": "admin"})
+    done = proposals.approve(x.c, row["id"], human)
+    assert done["status"] == "applied" and done["decided_by"] == human.username
+    with pytest.raises(proposals.ProposalError):
+        proposals.approve(x.c, row["id"], human)  # single use
