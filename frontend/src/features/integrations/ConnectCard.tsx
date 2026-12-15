@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Copy, PlugsConnected } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ConnStatus } from './ConnStatus'
 import { useMcpInfo } from './useMcp'
 
 const BLURB: Record<string, string> = {
@@ -27,6 +28,7 @@ export function ConnectCard() {
       <section className="mcp-card" aria-label="Client config">
         <header className="mcp-card-head">
           <span className="chip gap-1" data-tone="ok"><PlugsConnected className="size-3" /> stdio</span>
+          <ConnStatus />
           <Button variant="ghost" size="sm" className="ml-auto" onClick={copy}>
             {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
           </Button>

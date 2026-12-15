@@ -30,3 +30,6 @@
 .mcp-badge {
   @apply ml-1.5 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground;
 }
+.mcp-dot { @apply inline-block size-1.5 rounded-full bg-current; }
+.mcp-dot[data-live="true"] { animation: mcp-pulse 1.6s ease-in-out infinite; }
+@keyframes mcp-pulse { 50% { opacity: .25; } }
