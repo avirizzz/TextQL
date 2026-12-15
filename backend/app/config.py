@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr | None = None
     jwt_ttl_min: int = 480
     admin_username: str = "admin"
+    # HTTP MCP transport: binds to loopback; set MCP_PUBLIC_HOST to the tunnel hostname when exposing it
+    mcp_http_host: str = "127.0.0.1"
+    mcp_http_port: int = 8765
+    mcp_public_host: str | None = None
     admin_password: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     cookie_secure: bool = False

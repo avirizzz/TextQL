@@ -230,7 +230,15 @@ export interface Health { ok: boolean; llm: boolean; datasources: number | strin
 export interface AdminUser extends User { disabled: boolean; created_at: string }
 export interface EvalReport { [k: string]: JsonValue }
 
-export interface McpInfo { tools: string[]; server: string; config: Record<string, unknown>; python: string }
+export interface McpInfo {
+  tools: string[]; server: string; config: Record<string, unknown>; python: string
+  http: { command: string; url: string; public_host: string | null }
+}
+export interface McpToken {
+  id: string; name: string; prefix: string; status: 'active' | 'expired' | 'revoked'; created_by: string
+  created_at: string; expires_at: string; last_used_at: string | null
+}
+export interface McpTokenCreated extends McpToken { token: string }
 export interface McpActivity {
   id: number; ts: string; user: string; action: string; target: string; detail: Record<string, JsonValue> | null
 }

@@ -33,3 +33,7 @@
 .mcp-dot { @apply inline-block size-1.5 rounded-full bg-current; }
 .mcp-dot[data-live="true"] { animation: mcp-pulse 1.6s ease-in-out infinite; }
 @keyframes mcp-pulse { 50% { opacity: .25; } }
+.mcp-secret {
+  @apply flex flex-col gap-2 rounded-sm border p-3;
+  border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+}

@@ -24,3 +24,23 @@ export function useDecide() {
     },
   })
 }
+
+export const useMcpTokens = () => useQuery({ queryKey: ['mcp-tokens'], queryFn: api.mcpTokens })
+
+export function useTokenActions(onCreated: (token: string) => void) {
+  const qc = useQueryClient()
+  const refresh = () => void qc.invalidateQueries({ queryKey: ['mcp-tokens'] })
+  const create = useMutation({
+    mutationFn: ({ name, days }: { name: string; days: number }) => api.mcpTokenCreate(name, days),
+    onSuccess: (t) => onCreated(t.token),
+    onError: (e: Error) => toast.error(e.message),
+    onSettled: refresh,
+  })
+  const revoke = useMutation({
+    mutationFn: api.mcpTokenRevoke,
+    onSuccess: () => toast.success('Token revoked'),
+    onError: (e: Error) => toast.error(e.message),
+    onSettled: refresh,
+  })
+  return { create, revoke }
+}

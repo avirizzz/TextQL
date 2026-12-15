@@ -22,6 +22,22 @@ Prompts: `analyze_table`, `explore_workspace`, `design_from_requirements`.
 - Protected security tables are hidden. Each call is audited as `mcp.<action>`.
 - `ask_textql` never applies changes: approval prompts come back as `needs_approval`. Workforce needs an agent unlock.
 
+## HTTP transport (web chat apps)
+`cd backend && .venv/bin/python -m app.mcp.http` serves streamable HTTP at `http://127.0.0.1:8765/mcp`
+(`MCP_HTTP_HOST`, `MCP_HTTP_PORT`). It needs no deploy of the TextQL frontend or API, only this process and the app DB.
+- **Auth:** every request needs `Authorization: Bearer tqm_...`. Admins create tokens in Integrations > Web access
+  (or `POST /api/mcp/tokens`). The plaintext is shown once; only a SHA-256 digest is stored. Tokens expire (1-90 days,
+  default 30), can be revoked, max 10 active, and are audited (`mcp.token_create`, `mcp.token_revoke`).
+- **Limits:** 10 bad tokens per IP in 5 min locks that IP out for the window (429); 120 requests/min per token.
+- **Identity and writes:** same as stdio (`TEXTQL_MCP_USER`, capped at `viewer`; writes only via approval-gated proposals).
+- **Host check:** DNS-rebinding guard accepts loopback and `MCP_PUBLIC_HOST` only. Set it to the tunnel hostname.
+- **Exposing it:** the server only binds to loopback. To reach it from the web, run a tunnel yourself, e.g.
+  `cloudflared tunnel --url http://127.0.0.1:8765` (or `ngrok http 8765`), set `MCP_PUBLIC_HOST=<tunnel host>`, restart,
+  and use `https://<tunnel host>/mcp` with the bearer token. Treat the token like a password and revoke it when done.
+- **Limit:** auth is a static bearer header. Clients that let you set headers (Claude Code, Cursor, MCP Inspector,
+  API-level MCP connectors) work. Consumer web connectors that only offer OAuth (some ChatGPT/Claude/Gemini UI flows)
+  would need an OAuth layer, which is not built yet.
+
 ## Output
 `run_query`, `explain_plan` and `list_workspaces` return Markdown (tables, row count footer, the SQL that ran) instead of raw JSON.
 

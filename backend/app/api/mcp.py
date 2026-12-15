@@ -2,18 +2,20 @@
 import sys
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import get_container, require_perm
 from app.bootstrap import Container
 from app.core.types import UserCtx
-from app.mcp import proposals
+from app.mcp import proposals, tokens
 from app.store.db import session_scope
 from app.store.models import AuditEvent
 
 router = APIRouter(prefix="/mcp", tags=["mcp"])
 Writer = Depends(require_perm("write"))
 Reader = Depends(require_perm("read"))
+Admin = Depends(require_perm("users"))
 Ctr = Depends(get_container)
 TOOLS = ["list_workspaces", "get_schema", "search_tables", "validate_query", "run_query", "explain_plan",
          "transpile_sql", "ask_textql", "propose_write", "propose_dummy_data", "proposal_status"]
@@ -26,6 +28,9 @@ def info(_: UserCtx = Reader, c: Container = Ctr):
             "config": {"mcpServers": {"textql": {
                 "command": f"{backend}/.venv/bin/python", "args": ["-m", "app.mcp.server"],
                 "cwd": backend, "env": {"TEXTQL_MCP_USER": c.settings.admin_username}}}},
+            "http": {"command": f"{backend}/.venv/bin/python -m app.mcp.http",
+                     "url": f"http://{c.settings.mcp_http_host}:{c.settings.mcp_http_port}/mcp",
+                     "public_host": c.settings.mcp_public_host},
             "python": sys.version.split()[0]}
 
 
@@ -57,3 +62,29 @@ def reject(pid: str, user: UserCtx = Writer):
         return proposals.reject(pid[:36], user)
     except proposals.ProposalError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+class TokenIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    days: int = Field(default=30, ge=1, le=tokens.MAX_DAYS)
+
+
+@router.get("/tokens")
+def list_tokens(_: UserCtx = Admin):
+    return tokens.list_all()
+
+
+@router.post("/tokens")
+def create_token(body: TokenIn, user: UserCtx = Admin):
+    try:
+        return tokens.create(user, body.name, body.days)
+    except tokens.TokenError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@router.post("/tokens/{tid}/revoke")
+def revoke_token(tid: str, user: UserCtx = Admin):
+    try:
+        return tokens.revoke(user, tid)
+    except tokens.TokenError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None

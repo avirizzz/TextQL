@@ -1,7 +1,7 @@
 // One typed function per endpoint in CONTRACTS §8. Thread streaming lives in sse.ts.
 import { ApiError, request } from './http'
 import type {
-  AdminUser, ApprovalRequired, AttachmentRef, AuditEvent, AuditVerify, Checkpoint, McpActivity, McpInfo, McpProposal, Datasource, EvalReport,
+  AdminUser, ApprovalRequired, AttachmentRef, AuditEvent, AuditVerify, Checkpoint, McpActivity, McpInfo, McpProposal, McpToken, McpTokenCreated, Datasource, EvalReport,
   ExplainResponse, FixResponse, Health, MeResponse, MemoryFact, MetricsSummary, PlanResult, QueryResult, Role, Run,
   SandboxInfo, SchemaResponse, SnapshotInfo, SqlRunResponse, TemplateInfo, Thread, ThreadDetail, TranspileResult,
   User, UserPrefs, ValidationResult, Dialect,
@@ -105,6 +105,9 @@ export const api = {
   mcpActivity: () => request<McpActivity[]>('/mcp/activity', { query: { limit: 30 } }),
   mcpProposals: () => request<McpProposal[]>('/mcp/proposals'),
   mcpApprove: (id: string) => request<McpProposal>(`/mcp/proposals/${id}/approve`, { method: 'POST' }),
+  mcpTokens: () => request<McpToken[]>('/mcp/tokens'),
+  mcpTokenCreate: (name: string, days: number) => json<McpTokenCreated>('/mcp/tokens', { name, days }),
+  mcpTokenRevoke: (id: string) => request<McpToken>(`/mcp/tokens/${id}/revoke`, { method: 'POST' }),
   mcpReject: (id: string) => request<McpProposal>(`/mcp/proposals/${id}/reject`, { method: 'POST' }),
   evalsLatest: () => request<EvalReport>('/evals/latest'),
   runEvals: () => json<{ started: boolean }>('/evals/run'),
