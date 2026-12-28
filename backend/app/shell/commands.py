@@ -35,7 +35,7 @@ def whoami(s: ShellSession) -> list[str]:
 def tables(s: ShellSession) -> list[str]:
     assert s.ds is not None
     schema, _ = s.registry.schema(s.ds.id, s.user)
-    rows = [[t.name, len(t.columns), t.row_count, (t.description or "")[:60]] for t in schema]
+    rows = [[t.name, len(t.columns), "-" if t.row_count is None else t.row_count, (t.description or "-")[:60]] for t in schema]
     return _table(s, ["table", "columns", "rows", "description"], rows)
 
 
