@@ -203,3 +203,26 @@ async def test_plain_english_goes_to_agent_without_ask(box):
     assert asked == ["update the status of order 5 to shipped", "show me the top customers"]
     out = await run(s, "SELECT 1 AS one;")
     assert "one" in out and len(asked) == 2  # real SQL still runs as SQL
+
+
+async def test_restore_undoes_a_write_but_keeps_security_tables(tmp_path):
+    import sqlite3
+
+    from app.db.sandbox import SandboxManager
+
+    templates = Path(__file__).resolve().parents[2] / "data" / "templates"
+    manager = SandboxManager(tmp_path / "ws", templates, 5, 200)
+    sid = manager.create("ana", "Workforce", "workforce").id
+    snap = manager.snapshot(sid, "before")
+    db = sqlite3.connect(manager.db_path(sid))
+    name = db.execute("SELECT full_name FROM employees WHERE id=1").fetchone()[0]
+    db.execute("UPDATE employees SET full_name='Changed' WHERE id=1")
+    db.execute("INSERT INTO employee_agent_passkeys (employee_id, key_fingerprint, issued_at) VALUES (1,'fp-new','now')"
+               " ON CONFLICT(employee_id) DO UPDATE SET key_fingerprint='fp-new'")
+    db.commit()
+    db.close()
+    manager.restore(sid, snap.id)
+    db = sqlite3.connect(manager.db_path(sid))
+    assert db.execute("SELECT full_name FROM employees WHERE id=1").fetchone()[0] == name
+    assert db.execute("SELECT key_fingerprint FROM employee_agent_passkeys WHERE employee_id=1").fetchone()[0] == "fp-new"
+    db.close()

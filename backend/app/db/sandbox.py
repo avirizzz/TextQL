@@ -17,6 +17,7 @@ import yaml
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.db.connection import sqlite_url
+from app.db.keep_tables import carry_tables
 from app.db.sqlite_safety import install_guards, set_deadline
 
 _SANDBOX_ID = re.compile(r"sbx-[a-z0-9-]{1,40}-[0-9a-f]{6}")
@@ -254,7 +255,11 @@ class SandboxManager:
         with self._locked():
             db = self.db_path(sandbox_id)
             source = self._file(self._directory(db.parent / "snapshots") / f"{snapshot_id}.sqlite")
-            self._copy(source, db)
+            with TemporaryDirectory(dir=self.root) as scratch:
+                staged = Path(scratch) / "restore.sqlite"
+                self._copy(source, staged)
+                carry_tables(staged, db)
+                self._copy(staged, db)
 
     def delete(self, sandbox_id: str) -> None:
         with self._locked():

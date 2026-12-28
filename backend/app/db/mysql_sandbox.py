@@ -16,6 +16,7 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import NullPool
 
+from app.db.keep_tables import KEEP_ON_RESTORE
 from app.db.mysql_ddl import dump_sql, load_sqlite
 from app.db.sandbox import _SANDBOX_ID, _SNAPSHOT_ID, SandboxError, SandboxInfo, SandboxManager, SnapshotInfo
 
@@ -183,15 +184,16 @@ class MysqlSandboxManager(SandboxManager):
             shutil.rmtree(folder)
 
     # --- snapshots ---------------------------------------------------------------
-    def _copy_db(self, source: str, target: str) -> None:
+    def _copy_db(self, source: str, target: str, keep: frozenset[str] = frozenset()) -> None:
         """Replace everything in `target` with the tables and rows of `source` (keys and FKs kept)."""
         with self._server_conn(target) as conn:
             conn.exec_driver_sql("SET SESSION FOREIGN_KEY_CHECKS = 0")
             names = [r[0] for r in conn.execute(text(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = :s "
-                "AND table_type = 'BASE TABLE' ORDER BY table_name"), {"s": source})]
+                "AND table_type = 'BASE TABLE' ORDER BY table_name"), {"s": source}) if r[0] not in keep]
             old = [r[0] for r in conn.execute(text(
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = :s"), {"s": target})]
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = :s"), {"s": target})
+                   if r[0] not in keep]
             for table in old:
                 conn.exec_driver_sql(f"DROP TABLE IF EXISTS `{table}`")
             for table in names:
@@ -225,7 +227,7 @@ class MysqlSandboxManager(SandboxManager):
             info = self._read_meta(self._folder(sandbox_id))
             if snapshot_id not in {s.id for s in info.snapshots}:
                 raise SandboxError("Snapshot not found")
-            self._copy_db(self._snapshot_db(sandbox_id, snapshot_id), self.db_name(sandbox_id))
+            self._copy_db(self._snapshot_db(sandbox_id, snapshot_id), self.db_name(sandbox_id), KEEP_ON_RESTORE)
 
     def export_sql(self, sandbox_id: str) -> str:
         with self._locked():
