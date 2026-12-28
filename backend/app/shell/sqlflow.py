@@ -79,7 +79,7 @@ def _msg(exc: Exception) -> str:
 
 
 async def propose(s: ShellSession, sql: str) -> AsyncIterator[str]:
-    """An agent-drafted change: show it and wait for this terminal's human to type 'yes'."""
+    """An agent-drafted change: show it and wait for this terminal's human to confirm it."""
     if s.ds is None:
         return
     schema, _ = await asyncio.to_thread(s.registry.schema, s.ds.id, s.user)

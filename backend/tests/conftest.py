@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +15,7 @@ from app.tools import sql_exec
 
 # Tests must not read the developer's real backend/.env (passwords, DB URLs, API keys)
 Settings.model_config["env_file"] = None
+os.environ["SSH_PORT"] = "0"  # no test binds the developer's SSH port
 
 
 @pytest.fixture

@@ -208,6 +208,8 @@ class ShellSession:
             async for out in ask(self, rest):
                 yield out
             return
+        elif head == "unlock" and not rest:
+            lines = [st.yellow("Unlock your employee agent from Chat (over real SSH, 'unlock' asks here).")]
         elif head == "ssh":
             lines = [st.yellow(f"already connected to {self.ds.id if self.ds else ''}; 'exit' first")]
         elif head.startswith((".", "\\")):
@@ -233,7 +235,7 @@ class ShellSession:
             return [self.st.yellow("usage: ssh <user>@<datasource>")]
         if self.ds:
             return [self.st.yellow(f"already connected to {self.ds.id}; 'exit' first")]
-        match = next((d for d in self.registry.list(self.user) if host in (d.id.lower(), d.name.lower())), None)
+        match = next((d for d in self.registry.list(self.user) if host in (d.id.lower(), d.name.lower(), d.name.lower().replace(" ", "-"))), None)
         if match is None:
             return [f"ssh: Could not resolve hostname {host[:60]}: Name or service not known"]
         self.ds, self.conversation = match, ""

@@ -76,9 +76,18 @@ def create_app(*, use_embeddings: bool = True) -> FastAPI:
                     raise
                 log.info("agent_service_unavailable")
             index_task = asyncio.create_task(index())
+            ssh = None
+            if settings.ssh_port and find_spec("asyncssh"):
+                from app.sshd.server import start_ssh
+
+                ssh = await start_ssh(app.state, settings)
+            elif settings.ssh_port:
+                log.warning("ssh_unavailable", fix="pip install -e .")
             try:
                 yield
             finally:
+                if ssh:
+                    ssh.close()
                 index_task.cancel()
                 with suppress(asyncio.CancelledError):
                     await index_task

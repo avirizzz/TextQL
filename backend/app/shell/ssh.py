@@ -19,7 +19,8 @@ def motd(ds: Datasource, user: UserCtx, tables: int, st: Style) -> list[str]:
         f"  engine     : {ds.dialect}",
         f"  tables     : {tables}",
         f"  access     : {mode}",
-        "  writes     : " + ("require approval: type 'yes' to apply" if can_write
+        "  writes     : " + ("need a one-time passkey" if can_write and ds.workspace_profile
+                            else "require approval: type 'yes' to apply" if can_write
                             else "not possible here; create a sandbox to experiment"),
         st.dim("  Type 'help' for commands, 'exit' to disconnect."),
         "",

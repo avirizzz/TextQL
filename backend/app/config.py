@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     mcp_http_host: str = "127.0.0.1"
     mcp_http_port: int = 8765
     mcp_public_host: str | None = None
+    ssh_port: int = 2222  # real SSH console, loopback only; 0 turns it off
     admin_password: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     cookie_secure: bool = False
