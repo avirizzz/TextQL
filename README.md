@@ -89,10 +89,10 @@ First live run (Groq `gpt-oss-120b`, 60 questions, 2026-12-14):
 | cost | $0.035 total (~$0.0006 / question) |
 
 Main failure: coded values. The agent writes `status = 'fulfilled'` where the data stores `'D'`, so queries run but
-return 0; value grounding and a result-sanity retry are the next fixes (see `docs/HANDOFF.md`).
+return 0; value grounding and a result-sanity retry are the next fixes.
 
 ## Known limitations
 
 Single-node (SQLite app store). Memory, preferences and attachments are stored/served but not yet used by the
 agent. Multi-part questions are not decomposed in parallel. Postgres/MySQL live tests need the optional
-containers. See `docs/HANDOFF.md` for the full list.
+containers.

@@ -1,7 +1,7 @@
 # TextQL capability map
 
 Status: ✅ working and tested · ◐ partial (what's missing is stated) · ✗ not built yet. Paths are under `backend/app/`
-unless noted. Honest as of the last commit; `docs/HANDOFF.md` lists the work to close each gap.
+unless noted. Honest as of the last commit.
 
 ## 1. Intelligence & reasoning
 | Capability | Status | Where / notes |

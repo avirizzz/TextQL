@@ -25,7 +25,7 @@ Already written (import, don't edit): `app/config.py`, `app/core/types.py`, `app
   glossary: [{term: str, definition: str, sql_hint: str}]          # ≥12 terms
   verified_queries: [{question: str, sql: str}]                     # ≥15, all execute on the seed DB
   ```
-- `python data/load_school.py` → `data/school.sqlite` from `reference/Dirty_Data_Dancing/mega_dataset.sql`.
+- `python data/load_school.py` → `data/school.sqlite` from `data/school_dataset.sql`.
 - Sandbox templates in `data/templates/`: `templates.yaml` (`[{id, name, description, file, icon}]`), `starter.sql`
   (the user-editable premade DB: ~6 tables, realistic rows, short header comment), `school.sql`, `saas_metrics.sql`,
   `inventory_iot.sql`, and `blank` (no file).
