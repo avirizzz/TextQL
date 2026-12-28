@@ -16,6 +16,7 @@
 ![Retrieval](https://img.shields.io/badge/Retrieval-BM25_%2B_Pinecone-0F9D58?style=flat-square)
 ![Groq](https://img.shields.io/badge/LLM-Groq-F55036?style=flat-square)
 ![MCP](https://img.shields.io/badge/MCP_server-11_tools-111111?style=flat-square)
+![License](https://img.shields.io/badge/License-All_Rights_Reserved-B00020?style=flat-square)
 
 **[How it works](#how-the-agent-works)** · **[Architecture](#architecture)** · **[Safety](#safety-model)** · **[Tools](#tools)** · **[Quick start](#quick-start)** · **[Evaluation](#evaluation)**
 
@@ -399,6 +400,8 @@ sequenceDiagram
 
 ## Quick start
 
+> **Not open source.** Copying or running this code needs written permission: see [LICENSE](LICENSE).
+
 **Needs:** macOS or Linux, [uv](https://docs.astral.sh/uv/), Node 20.19+.
 
 ```bash
@@ -469,6 +472,12 @@ afterwards; the benchmark has not been re-run, so no improvement is claimed. Ful
 - The SSH server listens on localhost only.
 - Image reading and Prompt Guard rely on Groq preview models.
 - HTTP MCP uses bearer tokens; there is no OAuth layer.
+
+## License
+
+Copyright © 2026 Aviral Pratap. All rights reserved. No permission to copy, run, change or sell this code is given
+without written approval: see [LICENSE](LICENSE). Components from other projects keep their own licences
+([notices](THIRD_PARTY_NOTICES.md)).
 
 <div align="center">
 <br>
