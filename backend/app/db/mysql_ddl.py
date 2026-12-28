@@ -46,6 +46,22 @@ def _fill_references(db: sqlite3.Connection, tree: exp.Expression) -> None:
             ref.set("this", exp.Schema(this=target, expressions=[exp.to_identifier(pk)]))
 
 
+def _lift_references(tree: exp.Expression) -> None:
+    """MySQL silently ignores `col REFERENCES parent(id)`: only table-level FOREIGN KEY clauses count."""
+    schema = tree.this
+    if not isinstance(schema, exp.Schema):
+        return
+    lifted: list[exp.Expression] = []
+    for col in [c for c in schema.expressions if isinstance(c, exp.ColumnDef)]:
+        cons = col.args.get("constraints") or []
+        refs = [c.args["kind"] for c in cons if isinstance(c.args.get("kind"), exp.Reference)]
+        if not refs:
+            continue
+        col.set("constraints", [c for c in cons if not isinstance(c.args.get("kind"), exp.Reference)])
+        lifted += [exp.ForeignKey(expressions=[exp.to_identifier(col.name)], reference=ref) for ref in refs]
+    schema.set("expressions", [*schema.expressions, *lifted])
+
+
 def _lift_checks(tree: exp.Expression, skip: str | None) -> None:
     """MySQL: column CHECKs cannot see other columns, and none may touch an AUTO_INCREMENT column."""
     schema = tree.this
@@ -75,6 +91,7 @@ def _create_sql(db: sqlite3.Connection, table: str, sql: str) -> str:
     int_pk = pks[0][1] if len(pks) == 1 and pks[0][2].upper() == "INTEGER" and pks[0][1] not in fk_cols else None
     tree = parse_one(sql, read="sqlite")
     _fill_references(db, tree)
+    _lift_references(tree)
     _lift_checks(tree, int_pk)
     for col in tree.find_all(exp.ColumnDef):
         kind = col.args.get("kind")
