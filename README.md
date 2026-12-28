@@ -58,7 +58,7 @@ Upload requirements, review a proposed schema, ask follow-ups, then create the d
 <td valign="top">
 
 ### 💻 Terminal
-A live SSH-style SQL console over WebSocket. The SSH part is simulated: it is never a real SSH server.
+One SQL console, two ways in: the web terminal, or a real SSH server on localhost (`ssh -p 2222 admin@localhost`).
 
 </td>
 <td valign="top">
@@ -85,6 +85,7 @@ flowchart TB
     subgraph CLIENTS["Clients"]
         direction LR
         REACT["React app<br/>chat · ER diagram · Monaco · xterm"]
+        SSHC["ssh client"]
         STUDIO["Studio<br/>pipeline replay"]
         STREAM["Streamlit app<br/>HTTP only"]
         EXT["External AI clients<br/>MCP"]
@@ -95,12 +96,13 @@ flowchart TB
         MW["ASGI middleware<br/>security headers · CORS · GZip<br/>rate limit · body limit"]
         AUTH["JWT session · CSRF<br/>RBAC · table ACL"]
         API["FastAPI<br/>REST · SSE · WebSocket"]
+        SSHD["SSH console<br/>asyncssh · loopback only"]
         MCP["MCP server<br/>stdio · HTTP + bearer token<br/>identity capped at viewer"]
     end
 
     subgraph RUNTIME["Agent runtime"]
         direction LR
-        GRAPH["LangGraph StateGraph<br/>12 nodes · 3 interrupt kinds"]
+        GRAPH["LangGraph StateGraph<br/>15 nodes · 3 interrupt kinds"]
         ROUTER["ModelRouter<br/>cheap · strong · fallback<br/>token budget · cost"]
         RET["Retriever<br/>BM25 + vectors, RRF<br/>FK neighbour boost"]
         GROUND["Grounding<br/>docs · value hints<br/>verified examples"]
@@ -125,6 +127,7 @@ flowchart TB
 
     REACT & STREAM & STUDIO --> MW --> AUTH --> API
     EXT --> MCP
+    SSHC --> SSHD --> GUARD
     API --> GRAPH
     MCP --> GUARD
     MCP --> GRAPH
@@ -137,6 +140,7 @@ flowchart TB
     GRAPH <--> CKPT
     API --> APPDB
     GRAPH --> TRACE
+    GRAPH --> WEB(["Web search<br/>SSRF-safe fetch"])
 ```
 
 | Layer | Path | Responsibility |
@@ -147,15 +151,16 @@ flowchart TB
 | Retrieval | `backend/app/retrieval` | Indexing, BM25, vector search, value lookup |
 | Security | `backend/app/security` | Auth, RBAC, audit, PII, injection scanning, SSRF guard |
 | Approvals | `backend/app/workspaces` | Enterprise workspaces, employee agents, passkeys |
-| Surfaces | `backend/app/{api,mcp,shell}` | HTTP API, MCP server, terminal |
+| Surfaces | `backend/app/{api,mcp,shell,sshd}` | HTTP API, MCP server, console, SSH server |
 | UIs | `frontend/`, `streamlit_ui/` | React app and Studio; Streamlit client |
 
 ---
 
 ## How the agent works
 
-TextQL is **one checkpointed LangGraph state machine**, not a free-running tool loop. The graph decides what happens
-next. Models are called at specific points and return structured data that code then checks.
+TextQL is **one checkpointed LangGraph state machine**. The graph decides what happens next, and models are called
+at specific points to return structured data that code then checks. One lane, research, is a bounded tool loop where
+the model picks its own read-only tools.
 
 ### The graph
 
@@ -166,6 +171,12 @@ flowchart TD
     ingest --> route["route<br/>rules first, then cheap model"]
     route -->|ambiguous| clarify["clarify ⏸<br/>ask the user"]
     clarify --> route
+    route -->|several questions at once| decompose
+    decompose -->|independent parts| split["split<br/>run each read"]
+    decompose -->|really one| prepare
+    split --> answer
+    route -->|open-ended · needs the web| research["research<br/>model picks tools"]
+    research --> answer
     route -->|data · follow-up · write · shell| prepare["prepare<br/>retrieve · draft · validate · retry"]
     route -->|schema question · smalltalk| reply
     route -->|design advice| advise
@@ -218,7 +229,7 @@ sequenceDiagram
     G-->>U: SSE: tables, sql, validation, result, chart, answer
 ```
 
-For data questions, **the model writes the query, not the answer**. The summary, chart and citations are built by code
+On the data lane, **the model writes the query, not the answer**. The summary, chart and citations are built by code
 from the returned rows.
 
 ### Routing: rules before models
@@ -232,6 +243,9 @@ from the returned rows.
 | 3 | Attached document plus design wording | schema design |
 | 4 | Mentions SSH or terminal | terminal |
 | 5 | Everything else | intent classifier (confidence below 0.55 asks a question) |
+
+The classifier also flags a message holding several independent questions (each part is drafted, checked and run on
+its own, reads only) and questions that need outside facts or several different lookups (research).
 
 Anything that is not real SQL is first scored by Groq's Prompt Guard, and a score of 0.9 or more is refused. It is
 a second screen that fails open; the SQL guard is the safety layer.
@@ -265,7 +279,7 @@ a second screen that fails open; the SQL guard is the safety layer.
 
 ### Used by the live agent
 
-These are plain functions the graph nodes call directly. The model cannot choose to call anything else.
+On the data and write lanes these are plain functions the graph nodes call directly. The model does not choose them.
 
 | Capability | What it does |
 |---|---|
@@ -278,6 +292,21 @@ These are plain functions the graph nodes call directly. The model cannot choose
 | `build_insert` | Faker rows that respect foreign keys, no model involved |
 | `make_chart` | Chooses a chart from the result's shape |
 | `database_sources` | Cites tables, columns and database location |
+
+### Chosen by the model: research
+
+Open-ended questions and ones needing outside facts run a `create_agent` loop (`agent/research.py`) with at most ten
+tool calls inside the run's token budget.
+
+| Tools it can pick | Limits |
+|---|---|
+| `search_tables` `get_schema` `get_column_values` `lookup_glossary` `find_similar_queries` | your table access only; protected tables are invisible |
+| `validate_sql` `explain_sql` `run_sql` `compute` | read-only; personal data masked for non-admins |
+| `show_on_schema` | highlights tables on the diagram |
+| `web_search` `fetch_page` | pages open only if a search returned them or you typed the address |
+
+It cannot write, run commands or approve anything. Links and images in its answer that point anywhere else are removed,
+so a page carrying hidden instructions cannot smuggle data out through a URL.
 
 ### Exposed to other AI clients (MCP)
 
@@ -296,11 +325,9 @@ Plus a schema resource and three prompt templates. Setup and security details ar
 
 <br>
 
-`backend/app/tools/agent_tools.py` wraps a LangChain tool belt for a tool-calling agent: table search, schema lookup,
-column values, glossary, verified queries, diagram focus, change preview, validate, explain, run, compute, chart, web
-search, SSRF-safe page fetch and sandbox shell. Each tool checks a permission and returns capped JSON. **The current
-graph does not bind these tools to a model.** Question decomposition is not connected either. Of the stored memory,
-only custom instructions and thumbs-down corrections are read; other preferences are not.
+The research agent is not given the `shell`, `preview_schema_change` or `make_chart` tools in
+`backend/app/tools/agent_tools.py`. Of the stored memory, only custom instructions and thumbs-down corrections are read;
+other preferences are not.
 
 </details>
 
@@ -333,7 +360,8 @@ It **fails closed**: anything that cannot be parsed or understood is refused.
 | Read estimated above 400,000 rows | approve in chat |
 | Write in your own sandbox | approve the exact SQL; snapshot first |
 | Write in an enterprise workspace, from chat | single-use passkey bound to user, session, thread, channel and SQL hash |
-| Write typed in the SSH console, any workspace | type `yes`; snapshot first; **no passkey** |
+| Write or undo in the console, enterprise workspace | the same single-use passkey; workforce also needs `unlock` |
+| Write or undo in the console, your own sandbox | type `yes`; snapshot first |
 | Create a database from a design | approve |
 | Write proposed over MCP | a human with write rights approves within 30 minutes |
 | Write to a primary database | refused |
@@ -361,6 +389,7 @@ sequenceDiagram
 | Sessions | Argon2 password hashes, JWT cookies, CSRF double-submit |
 | Access | `viewer` / `analyst` / `admin` roles and per-user table ACLs |
 | Prompt injection | Heuristic scanner; external text fenced as untrusted data |
+| SSH | Loopback only, app accounts with terminal rights, lockout after 5 failures, no forwarding, SFTP or exec |
 | Sensitive data | PII columns masked for non-admins |
 | Accountability | Hash-chained, append-only audit log with a verify endpoint |
 | Abuse | Per-user rate limits, body size limits, upload magic-byte checks |
@@ -379,6 +408,15 @@ make setup        # Python 3.12 venv, npm install, backend/.env, seed data
 make dev          # API on :8000, web on :5173
 ```
 
+The same console is available over SSH with your TextQL account:
+
+```bash
+ssh -p 2222 admin@localhost     # then: ssh admin@client-operations
+```
+
+Type SQL, `ask <task>`, `snapshot`, `restore <id>` or `help`. Questions the agent asks back are answered at the
+`answer>` prompt.
+
 Open <http://localhost:5173> and sign in as `admin`. If `ADMIN_PASSWORD` is empty, a password is generated and printed
 once in the backend terminal. Without a Groq key the app runs in manual mode: SQL editor, diagram, terminal and
 sandboxes, but no AI answers.
@@ -388,6 +426,7 @@ sandboxes, but no AI answers.
 | `GROQ_API_KEY` | Enables the agent |
 | `ADMIN_PASSWORD` | First admin password, 10+ characters |
 | `PINECONE_API_KEY` | Optional vector search; lexical search otherwise |
+| `SSH_PORT` | SSH console port on 127.0.0.1, `2222` by default; `0` turns it off |
 | `MYSQL_URL` | Optional MySQL-backed workspaces; SQLite otherwise |
 | `ENTERPRISE_WORKSPACES` | `true` (default): Workforce and Client Operations. `false`: Retail and School primaries |
 
@@ -424,9 +463,10 @@ afterwards; the benchmark has not been re-run, so no improvement is claimed. Ful
 
 - Single node; the app store is SQLite.
 - Queries run on SQLite or MySQL workspaces. Postgres is a translation and test target.
-- Multi-part questions are not split, and the agent does not browse the web.
-- The passkey gate covers chat only. Anyone with write and terminal rights can confirm the same change in the SSH
-  console with `yes`.
+- Split questions answer read-only parts; a change has to be asked for on its own.
+- Research can put words from your question or data into a search query sent to DuckDuckGo. Turn it off with
+  `WEB_ACCESS_ENABLED=false`.
+- The SSH server listens on localhost only.
 - Image reading and Prompt Guard rely on Groq preview models.
 - HTTP MCP uses bearer tokens; there is no OAuth layer.
 

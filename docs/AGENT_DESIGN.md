@@ -1,8 +1,8 @@
 # TextQL agent design (task B3a)
 
 > **Original design, not a description of the running code.** The live graph is `backend/app/agent/operation_graph.py`;
-> see "How the agent works" in the [README](../README.md). Not built: question decomposition, the tool-calling
-> research agent, the reflect node, history summarisation, the answer grounding check and the LLM cache.
+> see "How the agent works" in the [README](../README.md). Parallel `Send` fan-out is not used (split parts run in turn).
+> Not built: the reflect node, history summarisation, the answer grounding check and the LLM cache.
 
 Supervisor graph (LangGraph `StateGraph`, async) with specialist sub-agents. Checkpointer: `AsyncSqliteSaver`
 (`settings.checkpoint_db`). Long-term memory: `MemoryService` (§3). All LLM calls go through `app/agent/llm.py`.

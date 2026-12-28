@@ -202,7 +202,8 @@ Origin. The API must add `SlowAPIMiddleware` + the slowapi exception handler for
 #   extension allow-list, size cap, random file names under settings.uploads_dir/<user_id>/); resolve(user_id, id) -> Path
 # app/tools/agent_tools.py: build_tools(ctx: ToolContext) -> list[BaseTool]   # LangChain @tool wrappers:
 #   search_tables, get_schema, get_column_values, lookup_glossary, find_similar_queries, validate_sql, explain_sql,
-#   run_sql, compute, make_chart, web_search, fetch_page, shell   (ToolContext = dataclass with user, ds_id,
+#   show_on_schema, preview_schema_change, run_sql, compute, make_chart, web_search, fetch_page, shell
+#   `agent/research.py` binds a read-only subset. (ToolContext = dataclass with user, ds_id,
 #   registry, retriever, settings, shell_runner: Callable[[str], Awaitable[str]] | None). Tools return compact JSON
 #   strings, truncated to 4k chars; each tool checks rbac (web/shell need "ask"/"terminal").
 ```
@@ -252,9 +253,13 @@ class ShellSession:
 ```
 Local mode prompt `textql:~$` with `ssh <user>@<datasource>`, `ls`, `help`, `clear`. Connected mode: SQL (multi-line
 until `;`), `.tables`/`\dt`, `.schema [t]`/`\d t`, `.mode table|csv|json|line`, `.timer on|off`, `.explain <sql>`,
-`.transpile <postgres|mysql> <sql>`, `ask <question>` (streams agent trace + answer), `snapshot [label]`,
+`.transpile <postgres|mysql> <sql>`, `ask <question>` (streams agent trace + answer; its questions are answered at
+`answer>`), `snapshot [label]`,
 `restore <id>`, `history`, `exit`. Writes: guard mode=write, primaries refused; shows statements + "Type 'yes' to
-apply" → next line `yes` executes (HITL), anything else cancels. All commands audited via callback.
+apply" → next line `yes` executes (HITL), anything else cancels. In enterprise workspaces writes and `restore`
+need a single-use passkey instead (`shell/approval.py`). All commands audited via callback.
+The same `ShellSession` backs the web terminal and the SSH server (`app/sshd`, asyncssh, 127.0.0.1:`SSH_PORT`,
+app accounts with `terminal` permission; `unlock` reads the employee passkey with echo off).
 Evals: `evals/questions.jsonl` (60: easy/medium/hard/ambiguous, joins, aggregates, windows, dates; fields id,
 question, gold_sql, difficulty, tags), `python -m evals.run [--limit N] [--offline]` → `evals/reports/latest.{json,md}`
 with execution accuracy (result-set match, order-insensitive unless ORDER BY), table recall, hallucinated

@@ -8,7 +8,7 @@ unless noted. Honest as of the last commit.
 |---|---|---|
 | Context understanding | ✅ | `agent/nodes/planning.py` (intent routing with conversation history); user can pin tables/columns on the diagram and the question is sent with that context (`frontend/src/stores/workspace.ts`) |
 | Reasoning | ✅ | `agent/operation_nodes.py` (plan + SQL draft, structured output) |
-| Planning / task decomposition | ◐ | requirements → schema design (`agent/project.py`); `decompose` node exists (`agent/nodes/planning.py`) but multi-part questions are not yet fanned out in the graph |
+| Planning / task decomposition | ✅ | requirements → schema design (`agent/project.py`); multi-part questions are split and each read runs on its own (`agent/multi.py`) |
 | Decision-making | ✅ | conditional routing in `agent/operation_graph.py` (answer / clarify / prepare / approval / execute) |
 | Self-reflection | ◐ | validation errors fed back into the next SQL attempt; no post-answer reflection step |
 | Adaptability | ◐ | retries escalate to a fallback model (`agent/llm.py`); no strategy switching |
@@ -28,10 +28,10 @@ unless noted. Honest as of the last commit.
 ## 3. Tools & execution
 | Capability | Status | Where / notes |
 |---|---|---|
-| Tool calling / selection | ◐ | tools exist (`tools/agent_tools.py`, incl. `show_on_schema`, `preview_schema_change`) but the current graph is a fixed pipeline, not a tool-calling loop |
+| Tool calling / selection | ✅ | research lane picks read-only and web tools (`agent/research.py`); data and write lanes stay a fixed pipeline; live model run not yet verified |
 | API integration | ✅ | Groq via `init_chat_model`; optional live Postgres/MySQL (`db/dialects.py`) |
-| Database interaction | ✅ | guarded reads, approved sandbox writes (`tools/sql_exec.py`, `api/sql.py`) |
-| Web access | ◐ | `tools/web.py` + SSRF-safe `security/netguard.py`; reachable only from a tool-calling agent |
+| Database interaction | ✅ | guarded reads, approved sandbox writes (`tools/sql_exec.py`, `api/sql.py`); console over web terminal and real SSH (`shell/`, `sshd/`) |
+| Web access | ✅ | research lane: `tools/web.py` + SSRF-safe `security/netguard.py`, search-result or user-typed addresses only; not yet verified against the live web |
 | Code execution | ✅ | sandboxed `compute_over_rows` (`tools/compute.py`) |
 | Multimodality | ◐ | uploaded documents (pdf/md/txt/sql) are read and images described into the turn (`agent/attachments.py`); images need a Groq vision model, not yet verified live; voice removed by choice |
 
@@ -71,7 +71,7 @@ unless noted. Honest as of the last commit.
 | Prompt-injection protection | ✅ | scan + Prompt Guard score + untrusted-content fencing (`security/injection.py`, `agent/llm.py`); SSRF-safe fetch |
 | Access control | ✅ | RBAC, per-user table ACL, ownership checks (`security/rbac.py`, `api/*`) |
 | Data privacy | ✅ | PII masking in results and samples (`security/pii.py`) |
-| Sandboxing | ✅ | isolated SQLite sandboxes with snapshots (`db/sandbox.py`) |
+| Sandboxing | ✅ | isolated SQLite or MySQL sandboxes with snapshots and undo (`db/sandbox.py`, `db/mysql_sandbox.py`) |
 | Audit logging | ✅ | hash-chained audit log + verify endpoint (`security/audit.py`) |
 
 ## 8. Performance & production readiness
