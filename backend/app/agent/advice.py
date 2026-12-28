@@ -46,7 +46,7 @@ async def advise(state: AgentState) -> AgentState:
         try:
             if not check.ok or check.destructive:
                 raise ValueError("unsafe proposal")
-            validate_operation(sql, check, schema, "personal")
+            validate_operation(check)
         except ValueError:
             sql = ""  # never present SQL that would not pass the guard
     lines = [advice.summary.strip()] if advice.summary.strip() else []

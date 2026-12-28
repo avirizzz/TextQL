@@ -111,7 +111,7 @@ def _write(ctx: RunCtx, state: AgentState) -> str:
         check = validate_sql(sql, schema, ctx.dialect(), allowed, ctx.settings.sql_max_rows, mode="write")
         if not check.ok or (tier == "managed" and check.normalized_sql != sql):
             raise ValueError("The reviewed statement no longer matches the current schema.")
-        validate_operation(sql, check, schema, tier)
+        validate_operation(check)
         snapshot = ctx.deps.sandboxes.snapshot(ctx.ds_id, f"Before approved {state['lane']} action")
         engine = ctx.deps.registry.engine(ctx.ds_id, ctx.user, write=True)
         result = execute_write(engine, sql, schema, timeout_s=ctx.settings.sql_timeout_s)

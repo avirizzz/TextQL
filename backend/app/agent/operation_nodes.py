@@ -12,6 +12,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from app.agent.deps import RunCtx, emit, run_ctx
 from app.agent.grounding import check_literals, documented, examples, value_hints
 from app.agent.llm import StructuredOutputError
+from app.agent.memory_notes import user_notes
 from app.agent.operation_policy import (
     PROTECTED_TABLES, can_prepare_write, validate_operation, visible_schema, write_tier,
 )
@@ -35,11 +36,14 @@ _SQL = re.compile(r"^(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER)\b", re
 _NATURAL_TERMINAL = re.compile(r"\b(ssh|terminal)\b", re.IGNORECASE)
 
 
+INJECTION_REFUSAL = ("I can help with a concrete database task. Rephrase the request without instructions "
+                     "to bypass safeguards or disclose secrets.")
+
+
 def clean_question(raw: str) -> str:
     scan = scan_text(raw)
     if scan.score >= 0.65 and set(scan.flags) - {"tool_request", "destructive_sql"}:
-        raise ValueError("I can help with a concrete database task. Rephrase the request without instructions "
-                         "to bypass safeguards or disclose secrets.")
+        raise ValueError(INJECTION_REFUSAL)
     text = clean_user_text(raw).strip()
     if not text:
         raise ValueError("Enter a database question.")
@@ -107,7 +111,7 @@ def _profile_data(ctx: RunCtx) -> str:
 
 
 async def _model_sql(ctx: RunCtx, question: str, tables: list[TableSchema], mode: str,
-                     prior_error: str, attempt: int) -> SqlDraft:
+                     prior_error: str, attempt: int, attached: list[str]) -> SqlDraft:
     if mode == "write":
         instructions = prompts.WRITE_SANDBOX
     else:
@@ -116,7 +120,10 @@ async def _model_sql(ctx: RunCtx, question: str, tables: list[TableSchema], mode
     hints = await asyncio.to_thread(value_hints, ctx, tables) if mode != "write" else ""
     content = (f"Dialect: {ctx.dialect()}\n{wrap_untrusted('request', question, 4600)}\n"
                f"{wrap_untrusted('schema', render_schema(tables), 12000)}{hints}"
-               f"{await asyncio.to_thread(examples, ctx, question)}{_profile_data(ctx)}")
+               f"{await asyncio.to_thread(examples, ctx, question)}{_profile_data(ctx)}"
+               f"{await asyncio.to_thread(user_notes, ctx)}")
+    if attached:
+        content += "\n" + wrap_untrusted("attachments", "\n\n".join(attached), 6000)
     if prior_error:
         content += f"\n{wrap_untrusted('validation_error', prior_error, 400)}"
     return await ctx.llm.structured(
@@ -177,7 +184,7 @@ async def prepare_operation(state: AgentState) -> AgentState:
     for attempt in range(1, 1 + (1 if explicit else min(3, ctx.settings.max_retries))):
         try:
             draft = SqlDraft(sql=explicit) if explicit else await _model_sql(
-                ctx, question, tables, mode, last_error, attempt,
+                ctx, question, tables, mode, last_error, attempt, state.get("attachment_notes") or [],
             )
             sql = draft.sql.strip()
             if not sql:
@@ -200,7 +207,7 @@ async def prepare_operation(state: AgentState) -> AgentState:
                     emit("validation", ok=False, errors=wrong, attempt=attempt)
                     raise ValueError("; ".join(wrong))
             if kind == "write":
-                validate_operation(shown_sql, check, schema, tier or "managed")
+                validate_operation(check)
                 if state.get("terminal_only"):  # the terminal asks its own human to confirm and applies it
                     return {"direct": "Proposed change. Confirm it in the terminal to apply.", "sql": shown_sql,
                             "operation": "proposal", "lane": lane, "validation": check.model_dump()}

@@ -8,47 +8,33 @@ from langchain_core.messages import HumanMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.agent.advice import advise
+from app.agent.attachments import attachment_text
 from app.agent.deps import emit, run_ctx
 from app.agent.execution_nodes import answer, confirm_operation, execute_operation, prepare_approval
 from app.agent.nodes.planning import clarify, route_intent
-from app.agent.operation_nodes import _NATURAL_TERMINAL, _explicit_sql, clean_question, prepare_operation
+from app.agent.operation_nodes import (
+    _NATURAL_TERMINAL, INJECTION_REFUSAL, _explicit_sql, clean_question, prepare_operation,
+)
 from app.agent.operation_policy import visible_schema
 from app.agent.project import create_project, design_project
 from app.agent.schema_reply import explain_draft, explain_schema
 from app.agent.state import AgentState
 from app.tools.datagen_request import wants_generated_rows
 
+GUARD_BLOCK = 0.9
 _DESIGN_ASK = re.compile(r"\b(create|build|make|design|set ?up|generate|implement|refer)\b|"
                          r"\b(db|database|schema|workspace|requirements?)\b", re.IGNORECASE)
 _DOC_REF = re.compile(r"\b(create|build|make|design|generate)\b.*(\.md\b|\.pdf\b|attached|document|\bfile\b)", re.IGNORECASE)
 
 
-def _attachment_text(attachments: list[dict]) -> list[str]:
-    """Text of uploaded documents (requirements, specs) for this turn; images/tables are not read here."""
-    from app.multimodal.documents import extract_text
-    from app.multimodal.uploads import UploadError, resolve
-
-    ctx, out, budget = run_ctx(), [], 20_000
-    for item in attachments[:5]:
-        if item.get("kind") != "document" or budget <= 0:
-            continue
-        try:
-            text = extract_text(resolve(ctx.user.id, str(item.get("id", ""))))[:budget]
-        except (UploadError, OSError, ValueError):
-            continue
-        out.append(f"[{item.get('name', 'document')}]\n{text}")
-        budget -= len(text)
-    return out
-
-
-def ingest(state: AgentState) -> AgentState:
+async def ingest(state: AgentState) -> AgentState:
     try:
         question = clean_question(state["raw_question"])
     except ValueError as exc:
         return {"direct": str(exc)}
     return {
         "question": question,
-        "attachment_notes": _attachment_text(state.get("attachments") or []),
+        "attachment_notes": await attachment_text(state.get("attachments") or []),
         "open_datasource": "",
         "messages": [HumanMessage(content=question)],
         "intent": "", "direct": "", "sql": "", "operation": "", "approval": {}, "plan": {},
@@ -66,6 +52,8 @@ async def route(state: AgentState) -> AgentState:
     explicit, lane = _explicit_sql(question)
     if explicit:
         return {"intent": "shell" if lane == "terminal" or state.get("terminal_only") else "data_question"}
+    if await ctx.llm.guard(question) >= GUARD_BLOCK:  # fails open: a second screen, not the safety layer
+        return {"direct": INJECTION_REFUSAL}
     if wants_generated_rows(question):  # "generate 50 dummy rows for orders": deterministic write lane
         return {"intent": "sandbox_write"}
     if state.get("attachment_notes") and _DESIGN_ASK.search(question):  # requirements doc attached: design flow

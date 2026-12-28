@@ -12,7 +12,7 @@ from app.api.schemas import AuditOut, FeedbackIn, RunOut
 from app.bootstrap import Container
 from app.config import BACKEND_DIR
 from app.core.types import UserCtx
-from app.memory.store import Episode, UserPrefs
+from app.memory.store import Episode, UserPrefs, procedure_scope
 from app.security.audit import list_audit, verify_chain
 from app.security.auth import get_current_user
 from app.store import repo
@@ -45,7 +45,7 @@ def feedback(request: Request, run_id: str, body: FeedbackIn, user: UserCtx = De
     if body.rating == "up" and sql and question:
         c.retriever.add_verified_query(ds_id, question, sql)
     if body.rating == "down" and body.comment:
-        c.memory.add_procedure(ds_id, body.comment[:300])
+        c.memory.add_procedure(procedure_scope(ds_id, user.id), body.comment[:300])
     c.memory.record_episode(ds_id, Episode(question=question, sql=sql, success=body.rating == "up",
                                            feedback=body.rating, note=(body.comment or None)))
     record(request, user, "run.feedback", run_id, {"rating": body.rating})

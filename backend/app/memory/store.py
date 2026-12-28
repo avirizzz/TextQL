@@ -57,6 +57,11 @@ def _ts_key() -> str:
     return f"{datetime.now(UTC):%Y%m%d%H%M%S%f}-{uuid.uuid4().hex[:6]}"
 
 
+def procedure_scope(ds_id: str, user_id: int) -> str:
+    # Corrections are private: one user's note never enters another user's prompt
+    return f"{ds_id}:u{user_id}"
+
+
 class MemoryService:
     def __init__(self, store: BaseStore) -> None:
         self.store = store
