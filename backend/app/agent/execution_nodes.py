@@ -12,9 +12,8 @@ from app.agent.citations import database_sources, document_sources, write_target
 from app.agent.deps import RunCtx, emit, log, run_ctx
 from app.agent.operation_policy import validate_operation, visible_schema, write_tier
 from app.agent.state import AgentState
-from app.db.introspect import apply_docs
 from app.db.models import QueryResult
-from app.security.pii import guess_pii_columns, mask_rows, redact_text
+from app.security.masking import mask_result
 from app.shell.ansi import Style
 from app.shell.render import render_result
 from app.tools.chart import make_chart
@@ -142,12 +141,7 @@ def _read(ctx: RunCtx, sql: str) -> QueryResult:
                      max_rows=ctx.settings.sql_max_rows, allowed_tables={t.name for t in schema})
     if not ctx.settings.pii_masking or ctx.user.role == "admin":
         return result
-    docs = ctx.deps.docs.get(ctx.ds_id)
-    tagged = {col.name for t in apply_docs(schema, docs.tables) for col in t.columns if col.pii} if docs else set()
-    guessed = set(guess_pii_columns(result.columns)) | {"full_name", "home_address"}
-    rows = mask_rows(result.columns, result.rows, tagged | guessed)
-    result.rows = [[redact_text(value) if isinstance(value, str) else value for value in row] for row in rows]
-    return result
+    return mask_result(result, schema, ctx.deps.docs.get(ctx.ds_id))
 
 
 def _read_summary(result: QueryResult) -> str:
@@ -193,6 +187,7 @@ async def execute_operation(state: AgentState) -> AgentState:
 def _sources(ctx: RunCtx, state: AgentState) -> list[dict[str, Any]]:
     """Citations: tables/databases touched (with location) and uploaded documents used."""
     out: list[dict[str, Any]] = []
+    out += (state.get("research") or {}).get("sources") or []
     check = state.get("validation") or {}
     if state.get("sql") and check.get("tables"):
         wrote = "Written" if state.get("operation") == "write" else ""

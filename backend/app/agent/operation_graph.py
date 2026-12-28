@@ -18,6 +18,7 @@ from app.agent.operation_nodes import (
 )
 from app.agent.operation_policy import visible_schema
 from app.agent.project import create_project, design_project
+from app.agent.research import research_question
 from app.agent.schema_reply import explain_draft, explain_schema
 from app.agent.state import AgentState
 from app.tools.datagen_request import wants_generated_rows
@@ -39,7 +40,7 @@ async def ingest(state: AgentState) -> AgentState:
         "open_datasource": "",
         "messages": [HumanMessage(content=question)],
         "intent": "", "direct": "", "sql": "", "operation": "", "approval": {}, "plan": {},
-        "route": {}, "validation": {}, "status": "", "clarified": False, "subtasks": [],
+        "route": {}, "validation": {}, "status": "", "clarified": False, "subtasks": [], "research": {},
     }
 
 
@@ -94,6 +95,8 @@ def routed(state: AgentState) -> str:
         return "decompose"
     if state.get("intent") in {"data_question", "follow_up", "sandbox_write", "shell"}:
         return "prepare"
+    if state.get("intent") == "research":
+        return "research"
     if state.get("intent") == "design_advice":
         return "advise"
     if state.get("intent") == "design_project":
@@ -116,17 +119,19 @@ def compile_operations(checkpointer):
         "prepare": prepare_operation, "approval": prepare_approval, "confirm": confirm_operation,
         "execute": execute_operation, "answer": answer, "advise": advise,
         "design": design_project, "create_project": create_project,
-        "decompose": decompose, "split": split_operations,
+        "decompose": decompose, "split": split_operations, "research": research_question,
     }
     for name, node in nodes.items():
         graph.add_node(name, node)
     graph.add_edge(START, "ingest")
     graph.add_conditional_edges("ingest", lambda s: "answer" if s.get("direct") else "route", ["answer", "route"])
     graph.add_conditional_edges("route", routed,
-                                ["answer", "clarify", "prepare", "reply", "advise", "design", "decompose"])
+                                ["answer", "clarify", "prepare", "reply", "advise", "design", "decompose",
+                                 "research"])
     graph.add_conditional_edges("decompose", lambda s: "split" if s.get("subtasks") else "prepare",
                                 ["split", "prepare"])
     graph.add_edge("split", "answer")
+    graph.add_edge("research", "answer")
     graph.add_conditional_edges("design", lambda s: "create_project" if s.get("project_create") else "answer",
                                 ["create_project", "answer"])
     graph.add_edge("create_project", "answer")
