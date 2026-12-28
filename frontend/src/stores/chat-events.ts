@@ -102,6 +102,8 @@ export function syncWorkspace(threadId: string, ev: AgentEvent) {
       }
       break
     case 'schema': {
+      // A pending project draft stays on the diagram until it is built, changed or dismissed
+      if (ev.data.mode === 'focus' && ws.schemaFocus?.project && ws.schemaFocus.mode === 'preview') break
       const applied = ev.data.mode === 'applied'
       ws.setHighlight({ tables: ev.data.tables ?? [], columns: ev.data.columns ?? {} })
       ws.setSchemaFocus({

@@ -236,3 +236,16 @@ async def test_create_from_document_without_attachment_says_so(env):
     agent = service(c)
     out = await run(agent, thread(user, ds), user, ds, "create a db for the .md requirements that have been given")
     assert not by(out, "interrupt") and "attach" in by(out, "answer")[0]["text"].lower()
+
+
+async def test_follow_up_about_pending_draft_answers_from_draft_and_keeps_preview(env):
+    c, user, ws = env
+    design = {"name": "School", "summary": "School.", "tables": [{"name": "marks", "purpose": "scores"}],
+              "ddl": "CREATE TABLE marks (id INTEGER PRIMARY KEY, score INTEGER)", "seed_sql": ""}
+    agent = service(c, {"intent": "design_project", "confidence": 0.9}, design,
+                    {"intent": "schema_question", "confidence": 0.9}, "Marks hold each student's score.")
+    tid = thread(user, ws)
+    await run(agent, tid, user, ws, "Design a new database for a school with marks.")
+    out = await run(agent, tid, user, ws, "Regarding marks (score): what will these be for?")
+    assert "score" in by(out, "answer")[0]["text"]
+    assert not by(out, "schema"), "no focus event may replace the draft preview"

@@ -65,3 +65,14 @@ async def explain_schema(question: str) -> str:
     notes = wrap_untrusted("schema", _notes(tables, picked), 6000)
     asked = wrap_untrusted("question", _PICK.sub("", question), 1500)
     return (await ctx.llm.text("answer", [SystemMessage(content=SYSTEM), HumanMessage(content=f"{notes}\n{asked}")])).strip()
+
+
+async def explain_draft(question: str, draft: dict) -> str:
+    """Answer about the proposed (not yet created) database; the preview diagram stays as it is."""
+    ctx = run_ctx()
+    if not ctx.llm.available:
+        return f"The proposed database **{draft.get('name', '')}** has {draft.get('tables', 0)} tables; see the diagram."
+    schema = wrap_untrusted("proposed_schema", draft.get("ddl", ""), 8000)
+    asked = wrap_untrusted("question", _PICK.sub("", question), 1500)
+    system = SYSTEM + " The schema is a PROPOSED database that is not created yet; mention that only if relevant."
+    return (await ctx.llm.text("answer", [SystemMessage(content=system), HumanMessage(content=f"{schema}\n{asked}")])).strip()

@@ -14,7 +14,7 @@ from app.agent.nodes.planning import clarify, route_intent
 from app.agent.operation_nodes import _NATURAL_TERMINAL, _explicit_sql, clean_question, prepare_operation
 from app.agent.operation_policy import visible_schema
 from app.agent.project import create_project, design_project
-from app.agent.schema_reply import explain_schema
+from app.agent.schema_reply import explain_draft, explain_schema
 from app.agent.state import AgentState
 from app.tools.datagen_request import wants_generated_rows
 
@@ -81,6 +81,8 @@ async def route(state: AgentState) -> AgentState:
 
 
 async def reply(state: AgentState) -> AgentState:
+    if state["intent"] == "schema_question" and (state.get("project") or {}).get("ddl"):
+        return {"direct": await explain_draft(state["question"], state["project"])}
     if state["intent"] == "schema_question":
         try:
             return {"direct": await explain_schema(state["question"])}
