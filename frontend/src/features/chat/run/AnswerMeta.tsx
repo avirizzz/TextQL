@@ -1,11 +1,11 @@
 // Under-answer metadata: confidence bar, caveats callout, source chips, follow-up suggestions.
-import { BookOpen, Brain, FileText, Globe, Lightbulb, Sparkle, Table, Warning } from '@phosphor-icons/react'
+import { BookOpen, Brain, Database, FileText, Globe, Lightbulb, PencilSimpleLine, Sparkle, Table, Warning } from '@phosphor-icons/react'
 import type { AnswerData, SourceRef } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { pct } from '../format'
 
 const SRC_ICON: Record<SourceRef['kind'], typeof Table> = {
-  table: Table, glossary: BookOpen, example: FileText, web: Globe, memory: Brain,
+  table: Table, write: PencilSimpleLine, database: Database, document: FileText, glossary: BookOpen, example: FileText, web: Globe, memory: Brain,
 }
 
 export function AnswerMeta({ a, onAsk, disabled }: { a: AnswerData; onAsk: (q: string) => void; disabled: boolean }) {
@@ -27,15 +27,20 @@ export function AnswerMeta({ a, onAsk, disabled }: { a: AnswerData; onAsk: (q: s
         </div>
       ) : null}
       {a.sources?.length ? (
-        <div className="run-chips">
-          {a.sources.map((s, i) => {
-            const Icon = SRC_ICON[s.kind] ?? FileText
-            return (
-              <span key={i} className="source-chip" title={s.detail}>
-                <Icon className="size-3" /> {s.label}
-              </span>
-            )
-          })}
+        <div className="ans-sources">
+          <span className="eyebrow">Sources</span>
+          <ul>
+            {a.sources.map((s, i) => {
+              const Icon = SRC_ICON[s.kind] ?? FileText
+              return (
+                <li key={i} className="source-row">
+                  <Icon className="size-3.5 shrink-0" />
+                  <span className="source-label">{s.label}</span>
+                  {s.detail && <code className="source-detail" title={s.detail}>{s.detail}</code>}
+                </li>
+              )
+            })}
+          </ul>
         </div>
       ) : null}
       {a.followups?.length ? (

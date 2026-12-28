@@ -8,6 +8,7 @@ from typing import Any, TypeVar
 from langchain_core.messages import AIMessage
 from langgraph.types import interrupt
 
+from app.agent.citations import database_sources, document_sources, write_target
 from app.agent.deps import RunCtx, emit, log, run_ctx
 from app.agent.operation_policy import validate_operation, visible_schema, write_tier
 from app.agent.state import AgentState
@@ -45,7 +46,8 @@ async def prepare_approval(state: AgentState) -> AgentState:
             "datasource_id": ctx.ds_id, "validation": state["validation"], "changes": changes,
             "destructive": any(c.get("destructive") for c in changes) or state["validation"].get("destructive", False),
             "statements": [s.strip() for s in state["sql"].split(";") if s.strip()],
-            "message": "Review exactly what will change. A snapshot is taken first so you can roll back.",
+            "message": f"Will write to {write_target(ctx, ctx.ds_id)}. Review exactly what will change; "
+                       "a snapshot is taken first so you can roll back.",
         }}
     if state["operation"] == "write":
         from app.workspaces.approvals import issue_action
@@ -66,7 +68,8 @@ async def prepare_approval(state: AgentState) -> AgentState:
             "changes": changes,
             "sql": state["sql"], "datasource_id": ctx.ds_id, "validation": state["validation"],
             "destructive": state["validation"].get("destructive", False),
-            "message": "Review the exact statement, then use a single-use passkey to approve it.",
+            "message": f"Will write to {write_target(ctx, ctx.ds_id)}. Review the exact statement, then use a "
+                       "single-use passkey to approve it.",
         }
     else:
         approval = {"kind": "approve_query", "sql": state["sql"], "plan": state.get("plan", {}),
@@ -187,6 +190,20 @@ async def execute_operation(state: AgentState) -> AgentState:
     return {"direct": text, **({"proposal": ""} if write else {})}
 
 
+def _sources(ctx: RunCtx, state: AgentState) -> list[dict[str, Any]]:
+    """Citations: tables/databases touched (with location) and uploaded documents used."""
+    out: list[dict[str, Any]] = []
+    check = state.get("validation") or {}
+    if state.get("sql") and check.get("tables"):
+        wrote = "Written" if state.get("operation") == "write" else ""
+        out += database_sources(ctx, ctx.ds_id, check["tables"], check.get("columns"), wrote)
+    if state.get("open_datasource"):
+        out += database_sources(ctx, state["open_datasource"], [], written="Created")
+    if state.get("attachment_notes"):
+        out += document_sources(ctx, state.get("attachments") or [])
+    return out
+
+
 def answer(state: AgentState) -> AgentState:
     if state.get("status") == "failed":
         return {}
@@ -199,9 +216,9 @@ def answer(state: AgentState) -> AgentState:
         data["proposal"] = True
     if state.get("open_datasource"):
         data["open_datasource"] = state["open_datasource"]
-    if state.get("operation") == "write" and state.get("approval", {}).get("action_id"):
-        data["sources"] = [{"kind": "table", "label": t}
-                           for t in state.get("validation", {}).get("tables", [])]
+    sources = _sources(ctx, state)
+    if sources:
+        data["sources"] = sources
     emit("answer", **data)
     return {"messages": [AIMessage(content=text, additional_kwargs={"run_id": ctx.run_id})],
             "answer": data, "status": "completed"}

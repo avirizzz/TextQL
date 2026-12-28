@@ -70,6 +70,10 @@ async def test_alter_table_needs_approval_then_applies_with_snapshot(env):
     done = await run(agent, tid, user, ds, resume={"approved": True})
     assert "loyalty_points" in columns(c, ds, "customers")
     assert any(e["mode"] == "applied" for e in by(done, "schema"))
+    src = by(done, "answer")[0]["sources"]  # citation: table + where the database file lives
+    assert src[0]["label"].endswith(".customers") and str(c.sandboxes.db_path(ds)) in src[0]["detail"]
+    assert src[0]["kind"] == "write" and src[0]["detail"].startswith("Written at ")
+    assert "Will write to" in ask["message"] and str(c.sandboxes.db_path(ds)) in ask["message"]
     assert c.sandboxes.get(ds).snapshots, "a recovery snapshot is taken first"
 
 

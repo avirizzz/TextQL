@@ -207,3 +207,10 @@
 .err-msg { @apply mt-0.5 text-xs leading-relaxed; color: var(--foreground); }
 .err-sugg { @apply mt-1 flex list-disc flex-col gap-0.5 pl-4 text-xs; color: var(--muted-foreground); }
 .err-card .run-chips { @apply mt-2; }
+
+/* sources: label + where the data lives */
+.ans-sources { @apply flex flex-col gap-1.5; }
+.ans-sources ul { @apply m-0 flex list-none flex-col gap-1 p-0; }
+.source-row { @apply flex min-w-0 items-center gap-2 text-xs text-muted-foreground; }
+.source-label { @apply shrink-0 font-medium text-foreground; }
+.source-detail { @apply min-w-0 truncate rounded bg-muted/40 px-1.5 py-0.5 font-mono text-[11px]; }

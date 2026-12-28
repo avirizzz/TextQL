@@ -11,6 +11,7 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field
 from sqlglot import exp
 
+from app.agent.citations import write_target
 from app.agent.deps import emit, run_ctx
 from app.agent.llm import StructuredOutputError
 from app.agent.state import AgentState
@@ -121,6 +122,12 @@ def _empty_own_workspace(ctx) -> bool:
     return info.owner == ctx.user.username and info.tables == 0
 
 
+def _where(ctx) -> str:
+    if _empty_own_workspace(ctx):
+        return f"built in the current workspace, {write_target(ctx, ctx.ds_id)}"
+    return "created as a new workspace in your list (its file location is shown in Sources once built)"
+
+
 async def create_project(state: AgentState) -> AgentState:
     ctx = run_ctx()
     draft = state.get("project") or {}
@@ -128,7 +135,8 @@ async def create_project(state: AgentState) -> AgentState:
     decision = interrupt({
         "kind": "approve_write", "requires_passkey": False, "channel": "database", "sql": draft.get("ddl", ""),
         "changes": changes, "destructive": False,
-        "message": f"Create a new database '{draft.get('name')}' with {draft.get('tables', 0)} tables and sample rows?",
+        "message": f"Create a new database '{draft.get('name')}' with {draft.get('tables', 0)} tables and sample rows? "
+                   f"It will be {_where(ctx)}.",
     })
     if not isinstance(decision, dict) or decision.get("approved") is not True:
         return {"direct": "Cancelled. No database was created.", "project_create": False}

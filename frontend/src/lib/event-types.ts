@@ -74,7 +74,7 @@ export interface InterruptData {
   datasource_id?: string
   changes?: SchemaChange[]
 }
-export interface SourceRef { kind: 'table' | 'glossary' | 'example' | 'web' | 'memory'; label: string; detail?: string }
+export interface SourceRef { kind: 'table' | 'write' | 'database' | 'document' | 'glossary' | 'example' | 'web' | 'memory'; label: string; detail?: string }
 export interface AnswerData {
   text: string
   confidence?: number

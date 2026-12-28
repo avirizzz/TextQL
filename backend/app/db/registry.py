@@ -67,6 +67,17 @@ class DatasourceRegistry:
                 return self._sandbox(key, name, username, user)
         raise KeyError(ds_id)
 
+    def location(self, ds_id: str) -> str:
+        """Where the data lives: a file path (SQLite) or host/database (no credentials)."""
+        url = self._primaries[ds_id][1] if ds_id in self._primaries else self._url(ds_id)
+        if not url:
+            return ""
+        u = make_url(url)
+        if u.get_backend_name() == "sqlite":
+            return str(u.database or "")
+        port = f":{u.port}" if u.port else ""
+        return f"{u.get_backend_name()}://{u.host or 'localhost'}{port}/{u.database or ''}"
+
     def engine(self, ds_id: str, user: UserCtx, *, write: bool = False) -> Engine:
         with self._lock:
             source = self.get(ds_id, user)

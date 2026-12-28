@@ -86,7 +86,9 @@ def register_tools(server: MCPServer, x: McpContext) -> None:
                 res.rows = mask_rows(res.columns, res.rows, pii)
             tr.step("event", "database", "result", type="result", columns=res.columns[:12], row_count=res.row_count)
             x.audit("run_query", workspace_id, rows=res.row_count)
-            return query_result(res, check.normalized_sql or sql)
+            where = x.c.registry.location(ds.id)
+            src = f"{ds.name} · tables {', '.join(check.tables)} · {where}" if where else ds.name
+            return query_result(res, check.normalized_sql or sql, src)
 
     @server.tool(annotations=READ_ONLY)
     async def explain_plan(workspace_id: str, sql: str) -> str:

@@ -23,11 +23,12 @@ def md_table(columns: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     return "\n".join([head, sep, *(body or ["| _no rows_ |"])])
 
 
-def query_result(res: Any, sql: str) -> str:
-    """Rows as a table plus a one-line footer."""
+def query_result(res: Any, sql: str, source: str = "") -> str:
+    """Rows as a table plus a one-line footer and the data source."""
     note = " (truncated at the row cap)" if getattr(res, "truncated", False) else ""
     foot = f"_{res.row_count} row(s){note}_"
-    return f"{md_table(res.columns, res.rows)}\n\n{foot}\n\n```sql\n{sql}\n```"
+    cite = f"\n\n**Source:** {source}" if source else ""
+    return f"{md_table(res.columns, res.rows)}\n\n{foot}\n\n```sql\n{sql}\n```{cite}"
 
 
 def plan_text(plan: Any) -> str:
