@@ -18,11 +18,11 @@ unless noted. Honest as of the last commit.
 | Capability | Status | Where / notes |
 |---|---|---|
 | Short-term memory | ✅ | LangGraph `AsyncSqliteSaver` checkpoints per thread (`bootstrap.open_agent`) |
-| Long-term memory | ◐ | `memory/store.py` (prefs, facts, procedures) + API (`api/insights.py`); **not yet injected into prompts** |
+| Long-term memory | ◐ | `memory/store.py` (prefs, facts, procedures) + API (`api/insights.py`); custom instructions reach the SQL drafter; other preferences and facts are not read |
 | Episodic memory | ◐ | feedback records episodes; recall not wired into the graph |
 | Semantic memory | ✅ | schema docs, glossary, verified queries in `retrieval/` |
-| Procedural memory | ◐ | 👎 comments stored as rules (`api/insights.feedback`); not yet read by the generator |
-| RAG | ✅ | hybrid BM25 + Chroma retrieval (`retrieval/search.py`) feeds table selection |
+| Procedural memory | ✅ | 👎 comments stored per user and read by that user's SQL drafts (`agent/memory_notes.py`) |
+| RAG | ✅ | hybrid BM25 + optional Pinecone vectors (`retrieval/search.py`) feeds table selection |
 | Context management | ◐ | only selected tables (≤7) in prompts; no history summarisation |
 
 ## 3. Tools & execution
@@ -33,7 +33,7 @@ unless noted. Honest as of the last commit.
 | Database interaction | ✅ | guarded reads, approved sandbox writes (`tools/sql_exec.py`, `api/sql.py`) |
 | Web access | ◐ | `tools/web.py` + SSRF-safe `security/netguard.py`; reachable only from a tool-calling agent |
 | Code execution | ✅ | sandboxed `compute_over_rows` (`tools/compute.py`) |
-| Multimodality | ◐ | uploaded documents (pdf/md/txt/sql) are read into the turn (`agent/operation_graph._attachment_text`), e.g. project requirements; images not yet wired; voice removed by choice |
+| Multimodality | ◐ | uploaded documents (pdf/md/txt/sql) are read and images described into the turn (`agent/attachments.py`); images need a Groq vision model, not yet verified live; voice removed by choice |
 
 ## 4. Workflow & orchestration
 | Capability | Status | Where / notes |
@@ -68,7 +68,7 @@ unless noted. Honest as of the last commit.
 |---|---|---|
 | Guardrails | ✅ | read-only engines + SQLite authorizer + AST guard + timeout + row cap (`db/`, `tools/sql_*`) |
 | Human-in-the-loop | ✅ | clarify, expensive-query approval, sandbox writes by single-use token (`api/sql.py`) or passkey (managed workspaces) |
-| Prompt-injection protection | ✅ | scan + untrusted-content fencing (`security/injection.py`); SSRF-safe fetch |
+| Prompt-injection protection | ✅ | scan + Prompt Guard score + untrusted-content fencing (`security/injection.py`, `agent/llm.py`); SSRF-safe fetch |
 | Access control | ✅ | RBAC, per-user table ACL, ownership checks (`security/rbac.py`, `api/*`) |
 | Data privacy | ✅ | PII masking in results and samples (`security/pii.py`) |
 | Sandboxing | ✅ | isolated SQLite sandboxes with snapshots (`db/sandbox.py`) |
@@ -88,7 +88,7 @@ unless noted. Honest as of the last commit.
 ## 9. User experience
 | Capability | Status | Where / notes |
 |---|---|---|
-| Personalization | ◐ | preferences UI + API; not yet applied by the agent |
+| Personalization | ◐ | preferences UI + API; only custom instructions are applied by the agent |
 | Streaming | ✅ | SSE node-by-node events to the chat |
 | Transparency | ✅ | agent trace, retrieved tables, SQL, validation per attempt, usage footer, schema highlight |
 | Interruption support | ✅ | cancel / redirect a running answer |
