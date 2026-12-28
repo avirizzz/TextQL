@@ -11,7 +11,8 @@ from app.agent.advice import advise
 from app.agent.attachments import attachment_text
 from app.agent.deps import emit, run_ctx
 from app.agent.execution_nodes import answer, confirm_operation, execute_operation, prepare_approval
-from app.agent.nodes.planning import clarify, route_intent
+from app.agent.multi import split_operations
+from app.agent.nodes.planning import clarify, decompose, route_intent
 from app.agent.operation_nodes import (
     _NATURAL_TERMINAL, INJECTION_REFUSAL, _explicit_sql, clean_question, prepare_operation,
 )
@@ -38,7 +39,7 @@ async def ingest(state: AgentState) -> AgentState:
         "open_datasource": "",
         "messages": [HumanMessage(content=question)],
         "intent": "", "direct": "", "sql": "", "operation": "", "approval": {}, "plan": {},
-        "route": {}, "validation": {}, "status": "", "clarified": False,
+        "route": {}, "validation": {}, "status": "", "clarified": False, "subtasks": [],
     }
 
 
@@ -89,6 +90,8 @@ def routed(state: AgentState) -> str:
         return "answer"
     if state.get("intent") == "ambiguous":
         return "reply" if state.get("clarified") else "clarify"
+    if state.get("intent") in {"data_question", "follow_up"} and state.get("route", {}).get("needs_decomposition"):
+        return "decompose"
     if state.get("intent") in {"data_question", "follow_up", "sandbox_write", "shell"}:
         return "prepare"
     if state.get("intent") == "design_advice":
@@ -113,12 +116,17 @@ def compile_operations(checkpointer):
         "prepare": prepare_operation, "approval": prepare_approval, "confirm": confirm_operation,
         "execute": execute_operation, "answer": answer, "advise": advise,
         "design": design_project, "create_project": create_project,
+        "decompose": decompose, "split": split_operations,
     }
     for name, node in nodes.items():
         graph.add_node(name, node)
     graph.add_edge(START, "ingest")
     graph.add_conditional_edges("ingest", lambda s: "answer" if s.get("direct") else "route", ["answer", "route"])
-    graph.add_conditional_edges("route", routed, ["answer", "clarify", "prepare", "reply", "advise", "design"])
+    graph.add_conditional_edges("route", routed,
+                                ["answer", "clarify", "prepare", "reply", "advise", "design", "decompose"])
+    graph.add_conditional_edges("decompose", lambda s: "split" if s.get("subtasks") else "prepare",
+                                ["split", "prepare"])
+    graph.add_edge("split", "answer")
     graph.add_conditional_edges("design", lambda s: "create_project" if s.get("project_create") else "answer",
                                 ["create_project", "answer"])
     graph.add_edge("create_project", "answer")
