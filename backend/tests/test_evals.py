@@ -4,12 +4,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from evals import report as report_mod
 from evals.run import load_questions, score
 from evals import metrics
 
 BACKEND = Path(__file__).resolve().parents[1]
 DB = BACKEND.parent / "data" / "textql_retail.sqlite"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def retail_db():  # generated file, absent on a fresh clone
+    if not DB.exists():
+        subprocess.run([sys.executable, str(DB.parent / "seed_retail.py"), "--out", str(DB), "--seed", "42"], check=True)
 
 
 def test_questions_load_and_gold_scores_perfect():
