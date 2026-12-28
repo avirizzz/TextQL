@@ -1,4 +1,5 @@
 import json
+import re
 
 from fastapi.testclient import TestClient
 
@@ -55,12 +56,18 @@ def test_enterprise_workspace_access_and_single_use_approval(tmp_path, monkeypat
                     while (frame := ws.receive_json())["type"] != "prompt":
                         text += frame["data"]
                     return text
-                assert "Type 'yes' to apply" in until_prompt()  # the human confirms terminal changes
+                assert "one-time passkey" in until_prompt()  # enterprise changes need the same passkey as chat
                 ws.send_json({"type": "input", "data": "no"})
                 assert "Nothing was changed" in until_prompt()
                 ws.send_json({"type": "input", "data": "update work_orders set assigned_to=1 where id=1;"})
                 until_prompt()
-                ws.send_json({"type": "input", "data": "yes"})
+                ws.send_json({"type": "input", "data": "yes"})  # a bare yes is no longer enough
+                assert "Nothing was changed" in until_prompt()
+                ws.send_json({"type": "input", "data": "update work_orders set assigned_to=1 where id=1;"})
+                until_prompt()
+                ws.send_json({"type": "input", "data": "passkey"})
+                key = re.search(r"op_[A-Za-z0-9_-]+", until_prompt()).group(0)
+                ws.send_json({"type": "input", "data": key})
                 assert "1 row(s) affected" in until_prompt()
                 ws.send_json({"type": "input", "data": "delete from employee_agent_passkeys;"})
                 assert "security tables" in until_prompt()

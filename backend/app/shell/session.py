@@ -61,6 +61,8 @@ class ShellSession:
     def prompt(self) -> str:
         st = self.st
         if self.pending:
+            if "action_id" in self.pending:
+                return st.yellow("passkey> ")
             return st.yellow("answer> " if self.pending["kind"] == "clarify" else "yes/no> ")
         if self.buf:
             return st.dim("...> ")

@@ -12,6 +12,7 @@ from app.db.introspect import apply_docs
 from app.security.pii import guess_pii_columns, mask_rows, redact_text
 from app.agent.operation_policy import PROTECTED_TABLES
 from app.security.rbac import allowed_tables
+from app.shell import approval
 from app.shell.render import render_result
 from app.tools.sql_exec import execute_write, run_sql
 from app.tools.sql_guard import validate_sql
@@ -115,9 +116,8 @@ async def _write_gate(s: ShellSession, sql: str, schema: list, allowed: set[str]
         yield s.st.yellow("NOT EXECUTED: a human must approve writes in the UI (approval dialog) or the terminal.")
         s.audit("shell.write_pending", sql=sql, agent=True)
         return
-    s.pending = {"kind": "write", "sql": sql, "statements": stmts}
     s.audit("shell.write_pending", sql=sql)
-    yield s.st.bold("Type 'yes' to apply, anything else cancels.")
+    yield await approval.request(s, {"kind": "write", "sql": sql, "statements": stmts})
 
 
 def write_prompt(s: ShellSession, stmts: list[str], destructive: bool) -> list[str]:
@@ -133,7 +133,11 @@ async def apply_pending(s: ShellSession, answer: str) -> AsyncIterator[str]:
     pending, s.pending = s.pending, None
     if pending is None or s.ds is None:
         return
-    if answer.strip().lower() != "yes":
+    answer = answer.strip()
+    if "action_id" in pending and answer.lower() == approval.KEY_WORD:
+        yield await approval.issue_key(s, pending)
+        return
+    if not await approval.confirmed(s, pending, answer):
         s.audit("shell.write_cancelled", sql=pending.get("sql", ""))
         yield s.st.yellow("Cancelled. Nothing was changed.")
         return
@@ -153,10 +157,12 @@ async def apply_pending(s: ShellSession, answer: str) -> AsyncIterator[str]:
             msg = (f"OK: {res.statements} statement(s), {res.rows_affected} row(s) affected "
                    f"({res.elapsed_ms} ms). Snapshot {snap.id} taken first.")
     except Exception as exc:  # noqa: BLE001
+        await approval.finished(s, pending, False)
         s.audit("shell.write_failed", sql=pending.get("sql", ""), error=_msg(exc))
         for line in error_lines(s, _msg(exc)):
             yield line
         return
+    await approval.finished(s, pending, True)
     s.audit("shell.write_applied", sql=pending.get("sql", pending.get("snapshot_id", "")), snapshot=snap.id)
     yield s.st.green(msg)
 

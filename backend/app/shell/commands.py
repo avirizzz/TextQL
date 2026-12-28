@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from app.db.dialects import transpile
 from app.db.models import QueryResult
 from app.security.rbac import allowed_tables
+from app.shell import approval
 from app.shell.render import render_result
 from app.tools.sql_exec import explain_sql
 from app.tools.sql_guard import validate_sql
@@ -108,5 +109,4 @@ async def restore(s: ShellSession, snap_id: str) -> list[str]:
            s.st.dim("The current state is snapshotted first.")]
     if s.agent_mode:
         return out + [s.st.yellow("NOT EXECUTED: a human must approve this in the UI.")]
-    s.pending = {"kind": "restore", "snapshot_id": snap_id, "sql": f"restore {snap_id}"}
-    return out + [s.st.bold("Type 'yes' to apply, anything else cancels.")]
+    return out + [await approval.request(s, {"kind": "restore", "snapshot_id": snap_id, "sql": f"restore {snap_id}"})]
