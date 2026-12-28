@@ -2,20 +2,25 @@
 from __future__ import annotations
 
 import asyncio
+import re
 
 from langchain_core.messages import HumanMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.agent.advice import advise
-from app.agent.project import create_project, design_project
 from app.agent.deps import emit, run_ctx
 from app.agent.execution_nodes import answer, confirm_operation, execute_operation, prepare_approval
 from app.agent.nodes.planning import clarify, route_intent
 from app.agent.operation_nodes import _NATURAL_TERMINAL, _explicit_sql, clean_question, prepare_operation
 from app.agent.operation_policy import visible_schema
+from app.agent.project import create_project, design_project
 from app.agent.schema_reply import explain_schema
 from app.agent.state import AgentState
 from app.tools.datagen_request import wants_generated_rows
+
+_DESIGN_ASK = re.compile(r"\b(create|build|make|design|set ?up|generate|implement|refer)\b|"
+                         r"\b(db|database|schema|workspace|requirements?)\b", re.IGNORECASE)
+_DOC_REF = re.compile(r"\b(create|build|make|design|generate)\b.*(\.md\b|\.pdf\b|attached|document|\bfile\b)", re.IGNORECASE)
 
 
 def _attachment_text(attachments: list[dict]) -> list[str]:
@@ -63,6 +68,11 @@ async def route(state: AgentState) -> AgentState:
         return {"intent": "shell" if lane == "terminal" or state.get("terminal_only") else "data_question"}
     if wants_generated_rows(question):  # "generate 50 dummy rows for orders": deterministic write lane
         return {"intent": "sandbox_write"}
+    if state.get("attachment_notes") and _DESIGN_ASK.search(question):  # requirements doc attached: design flow
+        return {"intent": "design_project"}
+    if not state.get("project") and not state.get("attachment_notes") and _DOC_REF.search(question):
+        return {"direct": "I don't see an attached file. Use the paperclip to attach the requirements "
+                          "(.md, .txt or .pdf), then send your message again."}
     if not ctx.llm.available:
         return {"intent": "data_question"}
     if _NATURAL_TERMINAL.search(question):  # "ssh in and ...": run it through the console, no clarifying detour

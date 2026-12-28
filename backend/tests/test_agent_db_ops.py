@@ -190,7 +190,7 @@ async def test_uploaded_requirements_document_is_read(env, monkeypatch, tmp_path
     monkeypatch.setattr(documents, "extract_text", lambda p: seen.append(p) or p.read_text())
     design = {"name": "Gym", "summary": "Gym bookings.", "tables": [{"name": "members", "purpose": "people"}],
               "ddl": "CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL)", "seed_sql": ""}
-    agent = service(c, {"intent": "design_project", "confidence": 0.9}, design)
+    agent = service(c, design)  # attachment routes to design directly
     ref = AttachmentRef(id="a" * 32, kind="document", name="req.md")
     out = [e async for e in agent.astream(thread_id=thread(user, ds), user=user, datasource_id=ds,
                                           message="Design a database for the attached requirements.", attachments=[ref])]
@@ -211,3 +211,28 @@ async def test_design_builds_into_the_empty_new_workspace(env):
     done = await run(agent, tid, user, ws, resume={"approved": True})
     assert by(done, "answer")[0]["open_datasource"] == ws  # built in place, no second database
     assert c.sandboxes.get(ws).tables == 1 and len(c.sandboxes.list("ana")) == 2  # starter + Gym
+
+
+async def test_attached_document_goes_straight_to_design_without_questions(env, monkeypatch, tmp_path):
+    from app.core.types import AttachmentRef
+    from app.multimodal import documents, uploads
+
+    c, user, ds = env
+    doc = tmp_path / "req.md"
+    doc.write_text("School: students, courses.")
+    monkeypatch.setattr(uploads, "resolve", lambda uid, fid: doc)
+    monkeypatch.setattr(documents, "extract_text", lambda p: p.read_text())
+    design = {"name": "School", "summary": "School.", "tables": [{"name": "students", "purpose": "people"}],
+              "ddl": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL)", "seed_sql": ""}
+    agent = service(c, design)  # no router reply queued: the route must not need the LLM
+    ref = AttachmentRef(id="b" * 32, kind="document", name="req.md")
+    out = [e async for e in agent.astream(thread_id=thread(user, ds), user=user, datasource_id=ds,
+                                          message="refer to this and create a db", attachments=[ref])]
+    assert not by(out, "interrupt") and by(out, "schema")[0]["project"] is True
+
+
+async def test_create_from_document_without_attachment_says_so(env):
+    c, user, ds = env
+    agent = service(c)
+    out = await run(agent, thread(user, ds), user, ds, "create a db for the .md requirements that have been given")
+    assert not by(out, "interrupt") and "attach" in by(out, "answer")[0]["text"].lower()
