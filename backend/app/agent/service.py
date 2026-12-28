@@ -227,9 +227,11 @@ class AgentService:
                         "nodes": list(state.next), "step": (state.metadata or {}).get("step", 0)})
         return out
 
-    async def shell_ask(self, user: UserCtx, ds_id: str, question: str) -> AsyncIterator[AgentEvent]:
-        async for event in self.astream(thread_id=f"terminal-{uuid.uuid4().hex}", user=user, datasource_id=ds_id,
-                                        message=question, _terminal_only=True):
+    async def shell_ask(self, user: UserCtx, ds_id: str, question: str, *, thread_id: str = "",
+                        resume: dict | None = None) -> AsyncIterator[AgentEvent]:
+        async for event in self.astream(thread_id=thread_id or f"terminal-{uuid.uuid4().hex}", user=user,
+                                        datasource_id=ds_id, message=question or None, resume=resume,
+                                        _terminal_only=True):
             yield event
 
     async def fix_sql(self, user: UserCtx, ds_id: str, sql: str, error: str) -> dict:

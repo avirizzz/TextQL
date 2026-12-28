@@ -155,7 +155,7 @@ async def test_ask_streams_agent(box):
     _, make, _ = box
 
     class Agent:
-        async def shell_ask(self, user, ds_id, question):
+        async def shell_ask(self, user, ds_id, question, **_):
             for e in (ev("node", node="plan", status="start"), ev("sql", sql="SELECT 1"),
                       ev("answer", text="It is one.")):
                 yield e
@@ -173,7 +173,7 @@ async def test_ask_change_waits_for_yes(box):
     sb = c.sandboxes.create("analyst", "t", "starter")
 
     class Agent:
-        async def shell_ask(self, user, ds_id, question):
+        async def shell_ask(self, user, ds_id, question, **_):
             yield ev("answer", text="Proposed.", proposal=True, sql="ALTER TABLE stores ADD COLUMN manager TEXT")
 
     s = make(ds_id=sb.id)
@@ -193,7 +193,7 @@ async def test_plain_english_goes_to_agent_without_ask(box):
     asked = []
 
     class Agent:
-        async def shell_ask(self, user, ds_id, question):
+        async def shell_ask(self, user, ds_id, question, **_):
             asked.append(question)
             yield ev("answer", text="Done.")
 

@@ -29,8 +29,7 @@ def trace_lines(event: Any, st: Style) -> list[str]:
         lines = render_result(res, st, width=110)[:-1]
         return lines + [st.dim(f"  ({extra} row(s) total)")]
     if typ == "interrupt":
-        return [st.yellow(f"  approval needed ({d.get('kind')}): {d.get('question') or d.get('message') or ''}"),
-                st.dim("  open the web UI to answer; the shell cannot resume this run.")]
+        return _interrupt_lines(d, st)
     if typ == "answer":
         return ["", st.bold(st.green(str(d.get("text", ""))))] + [st.dim("  caveat: " + c) for c in d.get("caveats", [])]
     if typ == "error":
@@ -38,3 +37,14 @@ def trace_lines(event: Any, st: Style) -> list[str]:
     if typ == "usage":
         return [st.dim(f"  tokens {d.get('tokens_in', 0)}+{d.get('tokens_out', 0)}  retries {d.get('retries', 0)}")]
     return []
+
+
+def _interrupt_lines(d: dict[str, Any], st: Style) -> list[str]:
+    if d.get("kind") == "clarify":
+        options = [f"    {i}. {option}" for i, option in enumerate(d.get("options") or [], 1)]
+        lines = [st.yellow(f"  {d.get('message') or d.get('question') or 'Can you say more?'}"), *options]
+        return lines + [st.dim("  type your answer (or a number), or 'cancel'")]
+    if d.get("kind") == "approve_query":
+        return [st.yellow(f"  {d.get('reason') or 'This query is expensive.'}"),
+                st.dim("  type 'yes' to run it, anything else cancels")]
+    return [st.yellow("  this step needs the web UI; ask it in Chat.")]

@@ -12,7 +12,7 @@ from app.shell import sqlflow
 import re
 
 from app.agent.operation_nodes import looks_like_sql
-from app.shell.agent_bridge import ask
+from app.shell.agent_bridge import AGENT_PENDING, ask, reply
 from app.shell.ansi import CLEAR, Style, clean_input
 from app.shell.help import help_lines
 from app.shell.render import MAX_OUTPUT_BYTES, MODES
@@ -46,6 +46,7 @@ class ShellSession:
         self.history: list[str] = []
         self.buf: list[str] = []
         self.pending: dict[str, Any] | None = None
+        self.conversation = ""  # agent thread for this connection; follow-ups share it
         self.closed = False
 
     def banner(self) -> str:
@@ -60,7 +61,7 @@ class ShellSession:
     def prompt(self) -> str:
         st = self.st
         if self.pending:
-            return st.yellow("yes/no> ")
+            return st.yellow("answer> " if self.pending["kind"] == "clarify" else "yes/no> ")
         if self.buf:
             return st.dim("...> ")
         if self.ds:
@@ -111,7 +112,8 @@ class ShellSession:
             return
         line = clean_input(raw).strip()
         if self.pending:
-            async for out in sqlflow.apply_pending(self, line):
+            handler = reply if self.pending["kind"] in AGENT_PENDING else sqlflow.apply_pending
+            async for out in handler(self, line):
                 yield out
             return
         if self.buf:
@@ -159,7 +161,7 @@ class ShellSession:
         elif head in ("exit", "logout", "quit", "\\q", ".exit", ".quit"):
             if self.ds:
                 yield st.dim(f"Connection to {self.ds.id} closed.")
-                self.ds, self.buf, self.pending = None, [], None
+                self.ds, self.buf, self.pending, self.conversation = None, [], None, ""
             else:
                 yield st.dim("logout")
                 self.closed = True
@@ -232,6 +234,6 @@ class ShellSession:
         match = next((d for d in self.registry.list(self.user) if host in (d.id.lower(), d.name.lower())), None)
         if match is None:
             return [f"ssh: Could not resolve hostname {host[:60]}: Name or service not known"]
-        self.ds = match
+        self.ds, self.conversation = match, ""
         self.audit("shell.ssh", host=match.id)
         return handshake(match, self.user, self.st) + motd(match, self.user, self._ntables(), self.st)
